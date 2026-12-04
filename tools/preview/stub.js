@@ -1,4 +1,4 @@
-// A stand-in for the Rust side of Maestro: every command the page invokes answers from the invented project below.
+// A stand-in for the Rust side of STX Workbench: every command the page invokes answers from the invented project below.
 // Nothing here is read from disk. `window.__PREVIEW.emit(event, payload)` lets a test play a session's output.
 (() => {
   const scene = new URLSearchParams(location.search).get('scene') || 'full';
@@ -60,7 +60,7 @@
   const empty = { ...bare, empty: true, project: { ...project, name: '', root: '', bare: false }, skills: [], hooks: [] };
   let state = scene === 'welcome' ? { data: empty, names: [], roots: [] } : scene === 'bare' ? { data: bare, names: ['new-idea'], roots: ['D:\\projects\\new-idea'] } : { data: full, names: ['tidepool', 'harbour-api', 'field-notes'], roots: ['D:\\projects\\tidepool', '\\\\wsl.localhost\\Ubuntu\\home\\me\\harbour-api', 'D:\\projects\\field-notes'] };
 
-  const starter = (layout) => { const dir = layout === 'agents' ? '.agents' : '.claude', ins = layout === 'agents' ? 'AGENTS.md' : 'CLAUDE.md'; const f = [[ins, `# ${state.data.project.name}\n\nSay in two or three sentences what this project is.\n\n## Current state\n\n## Roadmap\n\n- [ ] First milestone`], [`${dir}/rules/harness.md`, '# How this project keeps its context\n\n## The log\n- **One entry per piece of work**'], [`${dir}/skills/log/SKILL.md`, '# /log\n\nRecord this session\'s work as ONE entry.'], [`${dir}/skills/rule/SKILL.md`, '# /rule'], [`${dir}/skills/recall/SKILL.md`, '# /recall'], [`${dir}/log/${day(0)}-harness-set-up.md`, '# Harness set up']]; if (layout === 'agents') f.push(['CLAUDE.md', '@AGENTS.md\n']); return { layout, root: state.data.project.root, files: f.map(([path, text]) => ({ path, text, exists: false })) }; };
+  const starter = (layout) => { const dir = layout === 'agents' ? '.agents' : '.claude', ins = layout === 'agents' ? 'AGENTS.md' : 'CLAUDE.md'; const f = [[ins, `# ${state.data.project.name}\n\nSay in two or three sentences what this project is.\n\n## Current state\n\n## Roadmap\n\n- [ ] First milestone`], [`${dir}/rules/harness.md`, '# How this project keeps its context\n\n## The log\n- **One entry per piece of work**'], [`${dir}/skills/log/SKILL.md`, '# /log\n\nRecord this session\'s work as ONE entry.'], [`${dir}/skills/rule/SKILL.md`, '# /rule'], [`${dir}/skills/recall/SKILL.md`, '# /recall'], [`${dir}/skills/sop/SKILL.md`, '# /sop\n\nWrite ONE procedure down as a skill.'], [`${dir}/log/${day(0)}-harness-set-up.md`, '# Harness set up']]; if (layout === 'agents') f.push(['CLAUDE.md', '@AGENTS.md\n']); return { layout, root: state.data.project.root, files: f.map(([path, text]) => ({ path, text, exists: false })) }; };
   const files = [
     { path: 'src/components/TideChart.tsx', staged: '.', work: 'M', add: 42, del: 17 }, { path: 'src/tides/predict.ts', staged: 'M', work: '.', add: 9, del: 3 },
     { path: 'src/tides/predict.test.ts', staged: 'M', work: '.', add: 31, del: 0 }, { path: 'src/app/settings/page.tsx', staged: '.', work: 'M', add: 6, del: 2 }, { path: '.claude/log/' + log[0].slug + '.md', staged: '.', work: '?' }];
@@ -104,16 +104,16 @@
     git_file: () => ({ text: '# tidepool\n\nTide times for small harbours.\n', cut: false }),
     term_check: () => ({ native: false, place: window.__OS && window.__OS !== 'windows' ? 'on this machine' : 'in Ubuntu', install: 'sudo apt install tmux', tmux: true, claude: true }),
     term_list: () => Object.values(terms).filter((t) => t.kind !== 'powershell').map((t) => ({ name: t.name, created: now - 600, kind: t.kind, label: t.label, path: '/mnt/d/projects/tidepool', attached: true })),
-    term_open: (o) => { const name = o.kind === 'powershell' ? '' : `maestro-tidepool-${o.kind}-${Date.now()}`; terms[o.id] = { name, kind: o.kind, label: o.label }; setTimeout(() => script[o.kind] && script[o.kind](o.id, o), 60); return name; },
+    term_open: (o) => { const name = o.kind === 'powershell' ? '' : `stx-workbench-tidepool-${o.kind}-${Date.now()}`; terms[o.id] = { name, kind: o.kind, label: o.label }; setTimeout(() => script[o.kind] && script[o.kind](o.id, o), 60); return name; },
     clip_get: () => window.__PREVIEW.clipboard || '',
     term_write: ({ id, data }) => { (window.__PREVIEW.written = window.__PREVIEW.written || []).push(data); say(id, data === '\r' ? '\r\n' : data); return null; },
     term_close: ({ id }) => { delete terms[id]; emit('term-exit', { id }); return null; },
-    update_state: () => ({ current: '0.3.0', auto: false, repo: 'example/maestro' }),
-    update_check: () => ({ current: '0.3.0', latest: '0.4.0', tag: 'v0.4.0', newer: !new URLSearchParams(location.search).has('uptodate'), notes: '## Added\n- Sessions can be renamed from their tab\n- The Git tab shows stashes\n\n## Fixed\n- A tile kept its old size after the window was restored', published: day(2) + 'T10:00:00Z', asset: 'https://github.com/example/maestro/releases/download/v0.4.0/maestro-windows-x64.zip', auto: false }),
-    update_auto_set: ({ on }) => on, update_page: () => null, update_install: () => '0.4.0',
+    update_state: () => ({ current: '0.1.0', auto: false, repo: 'isaacxj/stx-workbench' }),
+    update_check: () => ({ current: '0.1.0', latest: '0.2.0', tag: 'v0.2.0', newer: !new URLSearchParams(location.search).has('uptodate'), notes: '## Added\n- Sessions can be renamed from their tab\n- The Git tab shows stashes\n\n## Fixed\n- A tile kept its old size after the window was restored', published: day(2) + 'T10:00:00Z', asset: 'https://github.com/example/stx-workbench/releases/download/v0.4.0/stx-workbench-windows-x64.zip', auto: false }),
+    update_auto_set: ({ on }) => on, update_page: () => null, update_install: () => '0.2.0',
     autostart_get: () => false, autostart_set: ({ on }) => on,
     drag: () => null, remote_state: () => remoteState(), remote_set: ({ on }) => { remoteOn = on; remotePair = false; return remoteState(); }, remote_pair: () => { remotePair = true; return remoteState(); }, remote_allow: () => { remoteWall = 'ok'; return remoteState(); }, remote_secure: ({ on }) => { remoteSecure = on; return remoteState(); }, remote_forget: ({ id }) => { remoteDevices = remoteDevices.filter((d) => id && d.id !== id); return remoteState(); }, remote_permit: ({ id, what, on, hours }) => { remoteDevices = remoteDevices.map((d) => d.id === id ? { ...d, [what]: on, ...(what === 'type' ? {} : { [what + 'Until']: on && hours ? Math.round(Date.now() / 1000) + hours * 3600 : 0 }), ...(what === 'control' && on && !d.screens ? { screens: true, screensUntil: hours ? Math.round(Date.now() / 1000) + hours * 3600 : 0 } : {}), ...(what === 'screens' && !on ? { control: false } : {}) } : d); return remoteState(); }, remote_secure_only: ({ on }) => { remoteOnly = on; return remoteState(); },
-    note: ({ text }) => { console.warn('[maestro.log]', text); return null; },
+    note: ({ text }) => { console.warn('[stx-workbench.log]', text); return null; },
   };
   window.__TAURI__ = {
     core: { invoke: (cmd, args) => new Promise((ok, no) => { try { ok(api[cmd] ? api[cmd](args || {}) : null); } catch (e) { no(String(e)); } }) },

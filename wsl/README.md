@@ -1,13 +1,13 @@
 # The session scripts
 
-These two files keep sessions alive when Maestro closes. On macOS and Linux they run on the machine itself; on Windows, for a
+These two files keep sessions alive when STX Workbench closes. On macOS and Linux they run on the machine itself; on Windows, for a
 project whose agent runs inside WSL, they run inside the distro (hence this folder's name). They are built into the program:
-Maestro writes them to `~/.local/share/maestro/` the first time a session is opened (and again whenever a new build carries a
+STX Workbench writes them to `~/.local/share/stx-workbench/` the first time a session is opened (and again whenever a new build carries a
 different copy). You do not install them by hand.
 
 - `term.sh` starts, lists, attaches to, names and ends sessions; for remote access it also reads the last lines on each
-  session's screen and types a line into one. Sessions run in a tmux server of their own (`tmux -L maestro`),
-  apart from any tmux you use yourself, so they keep running when Maestro closes. Without `tmux` in the distro a session still
+  session's screen and types a line into one. Sessions run in a tmux server of their own (`tmux -L stx-workbench`),
+  apart from any tmux you use yourself, so they keep running when STX Workbench closes. Without `tmux` in the distro a session still
   opens; it then ends with the app.
 - `playwright.json` is for the Playwright tool, if you point it there with `--config`: the Chrome it starts can then be
   watched from the remote page ([docs/remote.md](../docs/remote.md#the-browser-view)). `term.sh --browsers` finds such a

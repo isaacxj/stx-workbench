@@ -5,10 +5,10 @@ as a full terminal. It is off unless you turn it on.
 
 ## Set it up
 
-1. Install [Tailscale](https://tailscale.com/download) on the computer that runs Maestro and on each device you want to use,
+1. Install [Tailscale](https://tailscale.com/download) on the computer that runs STX Workbench and on each device you want to use,
    and sign in to the same account on all of them. Tailscale joins your devices into a private network of your own that works
    from any connection: home, mobile data, a hotel.
-2. On Maestro's home screen, under **On your phone**, press **Turn it on** (or type `>` and choose **Remote access**).
+2. On STX Workbench's home screen, under **On your phone**, press **Turn it on** (or type `>` and choose **Remote access**).
 3. Press **Pair a phone**. It shows an address and six digits: open the address on the phone and type the digits. Or scan
    the picture with the phone's camera, or copy the link and open it on the other computer. A code pairs one device and
    works for ten minutes; make another for the next device.
@@ -17,7 +17,7 @@ as a full terminal. It is off unless you turn it on.
 A page that is not paired (the one on the home screen, after its device was removed) asks for the six digits, and can scan
 the picture instead: at the secure address it uses the camera itself, at the plain one it asks for a photo.
 
-Maestro has to be running on the computer; hidden in the tray is fine. On Windows the first start may ask whether Maestro may
+STX Workbench has to be running on the computer; hidden in the tray is fine. On Windows the first start may ask whether STX Workbench may
 accept connections: allow it for **private** networks, which is how Windows classes the Tailscale adapter. If a device then
 cannot connect, look for another firewall or security product on the computer that filters incoming connections.
 
@@ -65,8 +65,8 @@ what it may do under its name:
 - **Only let it watch** is the other way round: nothing is typed, started or ended from that device, in the sessions or on
   the screens. It still sees the sessions.
 
-While a device looks, or uses the pointer, the top of the Maestro window says so, a line says so when it starts, and each
-start and end is written to `maestro.log`.
+While a device looks, or uses the pointer, the top of the STX Workbench window says so, a line says so when it starts, and each
+start and end is written to `stx-workbench.log`.
 
 With the pointer and the keys, the bar under the display chooses what a finger does:
 
@@ -87,27 +87,27 @@ sent: a line typed in a terminal is a few kilobytes, not the whole display again
 about one a second each. With [dark screens](configuration.md) on, the device sees what is under the black, not the black;
 a click from the device brings the screens back, as a click at the computer does.
 
-This works where Maestro runs on Windows. What needs administrator rights is neither shown nor used: the prompt that asks
+This works where STX Workbench runs on Windows. What needs administrator rights is neither shown nor used: the prompt that asks
 for them, the lock screen, a window of a program that runs as administrator (it is seen, and takes no clicks or keys), and
-the picture of a window that forbids being captured. Under `maestro --remote` there is no window to give these in: they are
-given where Maestro runs with its window, or in `maestro.config.json`.
+the picture of a window that forbids being captured. Under `stx-workbench --remote` there is no window to give these in: they are
+given where STX Workbench runs with its window, or in `stx-workbench.config.json`.
 
 ### The browser view
 
 A session's browser can be watched when its Chrome was started with a debugging port. For the Playwright tool
-(`@playwright/mcp`), Maestro keeps a settings file that asks for one, on a port Chrome chooses, and the tool is pointed at it
+(`@playwright/mcp`), STX Workbench keeps a settings file that asks for one, on a port Chrome chooses, and the tool is pointed at it
 with `--config`:
 
 ```
-claude mcp add -s user playwright -- playwright-mcp --config ~/.local/share/maestro/playwright.json
+claude mcp add -s user playwright -- playwright-mcp --config ~/.local/share/stx-workbench/playwright.json
 ```
 
 (with the options you already give it; a `~` is spelled out by your shell). It applies to sessions started afterwards.
-Maestro finds the browser among the programs a session started, so nothing is set per session. Another program's Chrome is
+STX Workbench finds the browser among the programs a session started, so nothing is set per session. Another program's Chrome is
 found the same way, when it is started with `--remote-debugging-port`.
 
 The port answers only on the computer itself, not on the network. While such a browser runs, a program on the computer could
-connect to it and see or drive its pages, as Maestro does to show them: use it for the browsers your agents work in, not for
+connect to it and see or drive its pages, as STX Workbench does to show them: use it for the browsers your agents work in, not for
 one you are signed in to your accounts with.
 
 On a wide screen the list and the open session sit side by side, and Enter sends.
@@ -124,7 +124,7 @@ On a wide screen the list and the open session sit side by side, and Enter sends
 
 ## What it opens, and to whom
 
-Turned on, Maestro listens on one port (4747, or `remote.port` in [`maestro.config.json`](configuration.md)).
+Turned on, STX Workbench listens on one port (4747, or `remote.port` in [`stx-workbench.config.json`](configuration.md)).
 
 - **Only Tailscale is answered.** A connection is answered if it arrived on this computer's own Tailscale address (the one
   `tailscale ip -4` reports) from an address of the Tailscale range, or if it comes from the computer itself. Anything that
@@ -132,7 +132,7 @@ Turned on, Maestro listens on one port (4747, or `remote.port` in [`maestro.conf
 - **A device pairs once.** The pairing code is 128 random bits, works for one device, runs out after ten minutes and is never
   written to disk. The link carries it after the `#`, which a browser does not send to a server.
 - **Each device has a token of its own.** Pairing gives the device a random token, kept in that browser's storage. The
-  computer keeps only the token's SHA-256, so nothing in `maestro.config.json` or its `.bak` lets anyone in.
+  computer keeps only the token's SHA-256, so nothing in `stx-workbench.config.json` or its `.bak` lets anyone in.
 - **The token is replaced every day**, as the device connects. The one before it works only until the new one has been
   used once. Shown again after that, it means a copy of it exists somewhere: the device is removed on the spot, the
   window says so, and it has to pair again. A copied token is therefore good for a day at most, and using it gives it away.
@@ -140,9 +140,9 @@ Turned on, Maestro listens on one port (4747, or `remote.port` in [`maestro.conf
   a device's token and cuts its connection at once. A device that has not connected for 30 days has to pair again.
 - **What a device may do is given device by device.** The screens, and the pointer and the keys on them, are off for a
   device that was just paired, and can be given for an hour or a day. A device can be set to only watch.
-- **You can see it.** While a device is connected, the top of the Maestro window says so, and also when it is looking at
+- **You can see it.** While a device is connected, the top of the STX Workbench window says so, and also when it is looking at
   the screens or using the pointer. Every pairing, connection, refusal
-  and removal is written to `maestro.log` with the time and the address.
+  and removal is written to `stx-workbench.log` with the time and the address.
 - **The page runs its own script and no other.** The browser is told which script the page carries, by its SHA-256, and
   runs nothing else: text that reaches the page from a session or a file name cannot become a script there.
 - **Guessing is shut out.** After five wrong codes from one address, that address is not answered for five minutes. The six
@@ -154,20 +154,20 @@ devices that are yours, keep a screen lock on them, and remove one that is lost.
 everything on them: mail, messages, a password you show.
 
 What a device is given is a wall only for a device that may only watch. A device that types into a session can run any
-program there, one that takes a picture of the screen or one that changes `maestro.config.json` included: for such a device
+program there, one that takes a picture of the screen or one that changes `stx-workbench.config.json` included: for such a device
 the screens permission prevents accidents and makes looking visible, no more. To show somebody the sessions and be sure of
 the rest, set their device to only watch.
 
-The connection is plain HTTP inside Tailscale, which encrypts everything between your devices. Maestro adds no encryption of
+The connection is plain HTTP inside Tailscale, which encrypts everything between your devices. STX Workbench adds no encryption of
 its own, which is why it answers nothing else. Your Tailscale account is the front door: protect it with two-step sign-in.
 
 With the secure address on (Tailscale answers `https://<this computer's name>` with a certificate of its own and hands the
-request to Maestro), **Answer only at the secure address** makes that the one way in for other devices: the plain address
+request to STX Workbench), **Answer only at the secure address** makes that the one way in for other devices: the plain address
 sends them on and talks to none of them. Everything then travels under TLS as well as inside Tailscale. A device paired at
 the plain address pairs once more at the secure one. If the secure address is turned off or stops being served, the plain
 one answers again, so the setting cannot lock every device out.
 
 ## Without the window
 
-`maestro --remote` serves the remote page and nothing else, until it is stopped. It prints a pairing link for one device,
+`stx-workbench --remote` serves the remote page and nothing else, until it is stopped. It prints a pairing link for one device,
 good for ten minutes; start it again to pair another. Use it on a machine you leave running.

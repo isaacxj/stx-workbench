@@ -1,6 +1,10 @@
 # Contributing
 
-Thanks for looking. Maestro is small on purpose: one Rust file, one page. Changes that keep it that way are the easiest to take.
+Thanks for looking. STX Workbench is small on purpose: one Rust file, one page. Changes that keep it that way are the easiest to take.
+
+STX Workbench is a fork of [Maestro](https://github.com/Nils-Kelley/maestro). A fix that is not about STX Workbench's own changes
+is worth offering upstream as well. To bring upstream work in: `git fetch upstream && git merge upstream/main`, then
+`node tools/upstream-rename.mjs` gives what came in STX Workbench's names (it leaves alone any line that mentions the fork or upstream; a new file whose name holds the old name is renamed by hand).
 
 ## Getting it running
 
@@ -19,12 +23,12 @@ Thanks for looking. Maestro is small on purpose: one Rust file, one page. Change
 | --- | --- |
 | `src-tauri/src/main.rs` | Everything that touches the disk, git, WSL and the terminals. Each `#[tauri::command]` is one call the page can make. |
 | `ui/index.html` | The whole interface: styles, markup and script in one file, embedded at build time. |
-| `ui/remote.html` | The page a phone or another computer opens when remote access is on: one file, served by the app. To work on it without rebuilding, name the file as `"page"` under `"remote"` in `maestro.config.json`: the app then serves it from disk. |
+| `ui/remote.html` | The page a phone or another computer opens when remote access is on: one file, served by the app. To work on it without rebuilding, name the file as `"page"` under `"remote"` in `stx-workbench.config.json`: the app then serves it from disk. |
 | `ui/vendor/` | xterm.js, vendored so the app needs no network. |
 | `wsl/` | The two files that keep sessions alive inside WSL; built into the program. |
 | `starter/` | The starter harness templates (`{{project}}`, `{{date}}`, `{{dir}}`, `{{instructions}}` are filled in). |
 | `tools/preview/` | The browser preview and its invented data. |
-| `docs/` | What Maestro reads, and the kit contract. |
+| `docs/` | What STX Workbench reads, and the kit contract. |
 
 ## Conventions
 
@@ -45,13 +49,13 @@ Thanks for looking. Maestro is small on purpose: one Rust file, one page. Change
 
 ## Releasing (maintainers)
 
-1. Name the release in `src-tauri/Cargo.toml` (`shown` under `[package.metadata.maestro]`, for example `0.4.1.1`) and add its
+1. Name the release in `src-tauri/Cargo.toml` (`shown` under `[package.metadata.stx-workbench]`, for example `0.1.1`) and add its
    section to `CHANGELOG.md`. Cargo takes three numbers only: raise `version` there and in `src-tauri/tauri.conf.json` by one
    as well. The name is what the app shows and what its update check compares.
-2. Commit, then tag the name: `git tag v0.4.1.1 && git push origin main v0.4.1.1`.
+2. Commit, then tag the name: `git tag v0.1.1 && git push origin main v0.1.1`.
 3. The Release workflow builds each system's archive and attaches all four to one **draft** release. Check it, paste the
    changelog section as the notes, and publish. Only a published release is seen by the app's update check, and the archives
-   must keep their names (`maestro-windows-x64.zip`, `maestro-linux-x64.tar.gz`, `maestro-macos-arm64.tar.gz`, `maestro-macos-x64.tar.gz`).
+   must keep their names (`stx-workbench-windows-x64.zip`, `stx-workbench-linux-x64.tar.gz`, `stx-workbench-macos-arm64.tar.gz`, `stx-workbench-macos-x64.tar.gz`).
 
 ## Before you open a pull request
 
@@ -62,12 +66,12 @@ Thanks for looking. Maestro is small on purpose: one Rust file, one page. Change
 
 ## Keeping private names out of commits
 
-Maestro is developed against real projects, and it is easy for a client's name or a home folder to end up in a test or a
+STX Workbench is developed against real projects, and it is easy for a client's name or a home folder to end up in a test or a
 screenshot. `node tools/leak-check.mjs` scans what is about to be committed for:
 
 - home folders and user names in paths (`/home/<someone>/`, `C:\Users\<someone>\`),
 - email addresses,
-- every project name and folder in your own `maestro.config.json` (it is git-ignored; the names are read from it, never stored),
+- every project name and folder in your own `stx-workbench.config.json` (it is git-ignored; the names are read from it, never stored),
 - any extra pattern you list in `.private-words` (also git-ignored), one per line.
 
 Run `node tools/leak-check.mjs --install` once to make it a pre-commit and pre-push hook. Use invented names in tests, examples and

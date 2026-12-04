@@ -19,7 +19,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Maestro version or commit
+      label: STX Workbench version or commit
     validations:
       required: true
   - type: input
@@ -29,6 +29,6 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: maestro.log
-      description: The last lines of maestro.log (beside maestro.exe), if it has any. Remove paths or names you would rather not share.
+      label: stx-workbench.log
+      description: The last lines of stx-workbench.log (beside stx-workbench.exe), if it has any. Remove paths or names you would rather not share.
       render: text

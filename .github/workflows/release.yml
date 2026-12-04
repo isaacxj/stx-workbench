@@ -16,7 +16,7 @@ jobs:
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" --repo "${{ github.repository }}" --draft --generate-notes --title "Maestro ${{ github.ref_name }}"
+        run: gh release create "${{ github.ref_name }}" --repo "${{ github.repository }}" --draft --generate-notes --title "STX Workbench ${{ github.ref_name }}"
 
   build:
     needs: draft
@@ -26,10 +26,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows, os: windows-latest, asset: maestro-windows-x64.zip }
-          - { name: Linux, os: ubuntu-22.04, asset: maestro-linux-x64.tar.gz }
-          - { name: macOS (Apple silicon), os: macos-latest, asset: maestro-macos-arm64.tar.gz }
-          - { name: macOS (Intel), os: macos-latest, asset: maestro-macos-x64.tar.gz, target: x86_64-apple-darwin }
+          - { name: Windows, os: windows-latest, asset: stx-workbench-windows-x64.zip }
+          - { name: Linux, os: ubuntu-22.04, asset: stx-workbench-linux-x64.tar.gz }
+          - { name: macOS (Apple silicon), os: macos-latest, asset: stx-workbench-macos-arm64.tar.gz }
+          - { name: macOS (Intel), os: macos-latest, asset: stx-workbench-macos-x64.tar.gz, target: x86_64-apple-darwin }
     defaults:
       run:
         shell: bash
@@ -56,15 +56,15 @@ jobs:
       - name: Pack
         run: |
           mkdir out
-          cp LICENSE README.md maestro.config.example.json out/
+          cp LICENSE README.md stx-workbench.config.example.json out/
           if [ "$RUNNER_OS" = Windows ]; then
-            cp src-tauri/target/release/maestro.exe out/
+            cp src-tauri/target/release/stx-workbench.exe out/
             [ -f src-tauri/target/release/WebView2Loader.dll ] && cp src-tauri/target/release/WebView2Loader.dll out/
             (cd out && 7z a -tzip "../${{ matrix.asset }}" . >/dev/null)
           else
-            cp "src-tauri/target/${{ matrix.target && format('{0}/', matrix.target) || '' }}release/maestro" out/
+            cp "src-tauri/target/${{ matrix.target && format('{0}/', matrix.target) || '' }}release/stx-workbench" out/
             cp tools/install.sh out/
-            chmod +x out/maestro out/install.sh
+            chmod +x out/stx-workbench out/install.sh
             tar -czf "${{ matrix.asset }}" -C out .
           fi
       - name: Attach to the draft

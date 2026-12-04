@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), 'maestro-'));
+const dir = mkdtempSync(join(tmpdir(), 'stx-workbench-'));
 for (const name of ['index.html', 'remote.html']) {
   const page = readFileSync(join(here, '..', 'ui', name), 'utf8');
   const m = page.match(/<script>([\s\S]*)<\/script>/);

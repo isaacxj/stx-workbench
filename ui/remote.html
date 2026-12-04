@@ -7,14 +7,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Maestro">
+<meta name="apple-mobile-web-app-title" content="Workbench">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="xterm.css">
-<title>Maestro</title>
+<title>STX Workbench</title>
 <!--
-  Maestro from another device: the running sessions as a list, and each one as a conversation or a full terminal.
+  STX Workbench from another device: the running sessions as a list, and each one as a conversation or a full terminal.
   Served by the app when remote access is on (docs/remote.md). It talks to the app over one WebSocket:
     page → app   hello {token} or hello {pair, name} · list · chat {name, after} · say {name, text, enter} · end {name}
                  open {id, name, cols, rows} · new {id, kind, proj, prompt, cols, rows} · in {id, data} · size {id, cols, rows} · close {id}
@@ -239,7 +239,7 @@ body.screening #scr { transform: none; visibility: visible; transition: transfor
 
 <section id="pair" hidden>
   <h1>Pair this device</h1>
-  <p>On the computer, Maestro’s home screen has <b>On your phone</b>. Press <b>Pair a phone</b> there and type the six digits it shows.</p>
+  <p>On the computer, STX Workbench’s home screen has <b>On your phone</b>. Press <b>Pair a phone</b> there and type the six digits it shows.</p>
   <form id="pairform">
     <input type="text" id="pairin" class="digits" inputmode="numeric" autocomplete="one-time-code" placeholder="000 000" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="The six digits shown on the computer, or a pairing link">
     <button class="cta" type="submit">Pair</button>
@@ -394,7 +394,7 @@ let toastTimer = 0;
 function say(text, kind, tap) { const m = $('#toast'); m.textContent = text; m.className = `on ${kind || ''}`; m.onclick = () => { m.className = ''; if (tap) tap(); }; clearTimeout(toastTimer); toastTimer = setTimeout(() => { m.className = kind || ''; }, tap ? 6000 : 3000); }
 
 // ---- the link to the app ----
-const S = { ws: null, up: false, token: store.get('maestro-token') || '', pair: '', tries: 0, sessions: [], projects: [], seen: {}, loaded: false, kind: 'claude', proj: store.get('maestro-proj'), n: 0, cur: null, replyTo: null, font: Number(store.get('maestro-font')) || 0, vapid: '', wanted: new URLSearchParams(location.search).get('s') || '' };
+const S = { ws: null, up: false, token: store.get('stx-workbench-token') || '', pair: '', tries: 0, sessions: [], projects: [], seen: {}, loaded: false, kind: 'claude', proj: store.get('stx-workbench-proj'), n: 0, cur: null, replyTo: null, font: Number(store.get('stx-workbench-font')) || 0, vapid: '', wanted: new URLSearchParams(location.search).get('s') || '' };
 // a pairing link carries a code after the #: it works once and earns this device a token of its own. Take it out of the address bar.
 const takeCode = () => { if (location.hash.length <= 8) return false; S.pair = location.hash.slice(1); history.replaceState(null, '', location.pathname); return true; };
 takeCode(); if (S.wanted) history.replaceState(null, '', location.pathname);
@@ -408,7 +408,7 @@ function showPair(why) { $('#app').hidden = true; $('#pair').hidden = false; $('
 function connect() {
   // (the computer replaces a device's token now and then: the newest is the one that was last written down, here or in
   // another tab of this browser)
-  S.token = store.get('maestro-token') || S.token;
+  S.token = store.get('stx-workbench-token') || S.token;
   if (!S.token && !S.pair) return showPair();
   $('#pair').hidden = true; $('#app').hidden = false;
   const ws = S.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
@@ -418,8 +418,8 @@ function connect() {
   ws.onclose = () => { if (S.ws !== ws) return; S.up = false; if (!S.token && !S.pair) return; link('off'); setTimeout(connect, Math.min(5000, 600 * ++S.tries)); };
 }
 function heard(m) {
-  if (m.op === 'hello') { if (m.token) { S.token = m.token; store.set('maestro-token', m.token); } S.pair = ''; S.vapid = m.vapid || ''; S.up = true; S.tries = 0; link('on'); $('#host').textContent = m.host || ''; send({ op: 'list' }); if (S.cur) resume(); if (SC.on) scrAsk(); return; }
-  if (m.op === 'denied') { const paired = !!S.token && !S.pair; S.token = ''; S.pair = ''; store.set('maestro-token', null); S.ws.close(); return showPair(paired ? 'This device is no longer paired with the computer.' : 'That code is not right, or it has run out. Check it on the computer, or make a new one there.'); }
+  if (m.op === 'hello') { if (m.token) { S.token = m.token; store.set('stx-workbench-token', m.token); } S.pair = ''; S.vapid = m.vapid || ''; S.up = true; S.tries = 0; link('on'); $('#host').textContent = m.host || ''; send({ op: 'list' }); if (S.cur) resume(); if (SC.on) scrAsk(); return; }
+  if (m.op === 'denied') { const paired = !!S.token && !S.pair; S.token = ''; S.pair = ''; store.set('stx-workbench-token', null); S.ws.close(); return showPair(paired ? 'This device is no longer paired with the computer.' : 'That code is not right, or it has run out. Check it on the computer, or make a new one there.'); }
   if (m.op === 'list') { S.sessions = m.sessions || []; S.projects = m.projects || []; S.dark = !!m.dark; S.canDark = !!m.canDark; drawDark(); $('#scropen').hidden = !m.canScreens; $('#htabs').classList.toggle('three', !!m.canScreens); S.loaded = true; drawRows(); webOffer(); if (G.tab === 'projects') drawRepos(); if (G.cur && gitTop().k === 'repo') drawGit(); if (S.wanted) { const s = S.sessions.find((x) => x.name === S.wanted); S.wanted = ''; if (s) openView(s); } return; }
   if (m.op === 'chat') return heardChat(m);
   if (m.op === 'browser' || m.op === 'frame') return heardWeb(m);
@@ -473,7 +473,7 @@ function drawRows() {
   const all = S.sessions.map((s, i) => ({ s, i, ...stateOf(s) })).sort((a, b) => RANK[a.st] - RANK[b.st] || a.i - b.i);
   // a session that has just started waiting: say so, wherever you are
   for (const r of all) { if (r.st === 'needs' && r.seen.st && r.seen.st !== 'needs' && !(S.cur && S.cur.name === r.s.name)) { buzz(60); say(`${r.s.label || 'A session'} is waiting for you`, 'warn', () => openView(r.s)); } r.seen.st = r.st; }
-  const waiting = all.filter((r) => r.st === 'needs').length; document.title = waiting ? `(${waiting}) Maestro` : 'Maestro';
+  const waiting = all.filter((r) => r.st === 'needs').length; document.title = waiting ? `(${waiting}) STX Workbench` : 'STX Workbench';
   const have = new Map([...el.children].map((c) => [c.dataset.key, c])); const want = [];
   if (!all.length) want.push(['empty', () => { const d = document.createElement('div'); d.className = 'empty'; d.innerHTML = '<b>No sessions</b>Nothing is running on this computer. Start a session with the + above.'; return d; }, null]);
   let last = '';
@@ -519,9 +519,9 @@ const listed = (name) => S.sessions.find((x) => x.name === name);
 const chatty = (c) => c.mode === 'chat' || c.mode === 'detail';
 // a terminal is on the screen: the session's own (term), or a shell beside a Claude Code session, in its project (shell)
 const termish = (c) => c.mode === 'term' || c.mode === 'shell';
-const shells = () => { try { return JSON.parse(store.get('maestro-shells') || '{}') || {}; } catch (_) { return {}; } };
-const shellKeep = (session, shell) => { const m = shells(); if (shell) m[session] = shell; else delete m[session]; for (const k of Object.keys(m)) if (S.loaded && !listed(k)) delete m[k]; store.set('maestro-shells', JSON.stringify(m)); };
-const talk = (c) => store.get('maestro-mode') === 'detail' ? 'detail' : 'chat';
+const shells = () => { try { return JSON.parse(store.get('stx-workbench-shells') || '{}') || {}; } catch (_) { return {}; } };
+const shellKeep = (session, shell) => { const m = shells(); if (shell) m[session] = shell; else delete m[session]; for (const k of Object.keys(m)) if (S.loaded && !listed(k)) delete m[k]; store.set('stx-workbench-shells', JSON.stringify(m)); };
+const talk = (c) => store.get('stx-workbench-mode') === 'detail' ? 'detail' : 'chat';
 const KIND = { claude: 'Claude Code', ubuntu: 'Shell' };
 const unnamed = (s) => !s.label || /^(claude|shell|session)$/i.test(s.label.trim());
 function openView(who, fresh) {
@@ -529,11 +529,11 @@ function openView(who, fresh) {
   closeView(true); sheet(null);
   document.body.classList.add('viewing');
   if (unnamed(who) && who.project) who = { ...who, label: who.project, project: KIND[who.kind] || 'Shell' };
-  S.cur = { id: '', name: who.name || '', kind: who.kind, label: who.label, project: who.project, mode: '', term: null, fit: null, ctrl: false, items: [], last: '', chatOk: null, fresh: fresh || null, toChat: !!fresh && who.kind === 'claude' && store.get('maestro-mode') !== 'term', asked: !!(fresh && fresh.prompt) };
+  S.cur = { id: '', name: who.name || '', kind: who.kind, label: who.label, project: who.project, mode: '', term: null, fit: null, ctrl: false, items: [], last: '', chatOk: null, fresh: fresh || null, toChat: !!fresh && who.kind === 'claude' && store.get('stx-workbench-mode') !== 'term', asked: !!(fresh && fresh.prompt) };
   $('#vtitle').textContent = who.label; $('#vsub').textContent = who.project; $('#vsub').className = 'n'; $('#line').value = ''; $('#msgs').innerHTML = ''; $('#answers').hidden = true; $('#answers').dataset.sig = '';
   webOffer();
   // a session being started is watched in its terminal; one that is running opens as a conversation
-  const pref = store.get('maestro-mode'); setMode(who.kind === 'claude' && !fresh && pref !== 'term' ? (pref === 'detail' ? 'detail' : 'chat') : 'term');
+  const pref = store.get('stx-workbench-mode'); setMode(who.kind === 'claude' && !fresh && pref !== 'term' ? (pref === 'detail' ? 'detail' : 'chat') : 'term');
   drawRows();
 }
 function setMode(mode) {
@@ -558,7 +558,7 @@ function starting(c, f) {
   el.classList.remove('off'); starting.t = setTimeout(() => starting(null), 20000);
 }
 // once it is up, a Claude Code session started from here is shown as its conversation (unless the terminal is what you use)
-function toChat(c) { if (!c.toChat || !c.name || c.starting || S.cur !== c || c.mode !== 'term') return; c.toChat = false; setMode(store.get('maestro-mode') === 'detail' ? 'detail' : 'chat'); }
+function toChat(c) { if (!c.toChat || !c.name || c.starting || S.cur !== c || c.mode !== 'term') return; c.toChat = false; setMode(store.get('stx-workbench-mode') === 'detail' ? 'detail' : 'chat'); }
 const shows = (term) => { const b = term.buffer.active; for (let i = 0; i < b.length; i++) { const l = b.getLine(i); if (l && l.translateToString(true).trim()) return true; } return false; };
 function startTerm(c) {
   // a shell beside a Claude Code session: the one started for it before, if it still runs, else a new one in the same project
@@ -713,7 +713,7 @@ function zoomWeb(z, x, y) {
 // ---- the computer's own screens: every display small, and one of them large. Looked at, not touched. ----
 // The computer sends a display again when it has changed and the last picture was shown here. One display large is asked for
 // at the width it is drawn at, so enlarging it makes it sharper, up to the display's own pixels.
-const SC = { on: false, heard: false, can: true, allowed: true, items: [], pick: '', z: 1, sig: '', full: false, sharp: 0, drawn: Promise.resolve(), control: false, mode: store.get('maestro-smode') || 'pad', mods: new Set(), typed: ' ', kb: false };
+const SC = { on: false, heard: false, can: true, allowed: true, items: [], pick: '', z: 1, sig: '', full: false, sharp: 0, drawn: Promise.resolve(), control: false, mode: store.get('stx-workbench-smode') || 'pad', mods: new Set(), typed: ' ', kb: false };
 const scrOne = () => SC.items.find((d) => String(d.i) === SC.pick);
 const scrName = (d) => d.main ? 'Main display' : `Display ${d.i + 1}`;
 // one display at its smallest: the whole of it fits the view
@@ -742,7 +742,7 @@ function drawScr() {
   $('#scrtitle').textContent = d ? scrName(d) : 'Screens'; $('#scrsub').textContent = d ? `${d.w} × ${d.h}` : $('#host').textContent;
   drawUse();
   if (d) return scrFit();
-  const why = !SC.heard ? 'Looking at the screens…' : !SC.can ? 'This computer cannot show its screens yet. For now that works where Maestro runs on Windows.'
+  const why = !SC.heard ? 'Looking at the screens…' : !SC.can ? 'This computer cannot show its screens yet. For now that works where STX Workbench runs on Windows.'
     : !SC.allowed ? 'This device is not allowed to see the computer’s screens. At the computer, open Remote access and choose “Let it see the screens” beside this device.' : !SC.items.length ? 'No display was found.' : '';
   const sig = why || SC.items.map((x) => `${x.i}:${x.w}x${x.h}:${x.main}`).join();
   if (sig === SC.sig) return; SC.sig = sig;
@@ -791,7 +791,7 @@ function drawUse() {
   $('#scrkbf').hidden = !(can && SC.full && SC.mode !== 'look'); $('#scrkbf').setAttribute('aria-pressed', String(SC.kb));
   document.querySelectorAll('#scrkeys [data-sm]').forEach((b) => b.setAttribute('aria-pressed', String(SC.mods.has(b.dataset.sm))));
 }
-function scrMode(m) { SC.mode = m; store.set('maestro-smode', m); if (m === 'look') scrKeyboard(false); drawUse(); }
+function scrMode(m) { SC.mode = m; store.set('stx-workbench-smode', m); if (m === 'look') scrKeyboard(false); drawUse(); }
 // the phone's own keyboard, and a row of the keys it does not have
 function scrKeyboard(on) {
   on = !!on && using(); if (on === SC.kb) return; SC.kb = on; $('#scrkeys').hidden = !on; $('#scr').classList.toggle('typing', on); const t = $('#scrtype');
@@ -911,7 +911,7 @@ function scrFull(on) {
 }
 
 // ---- the projects: every repo with what has changed in it, its commits and their diffs. Looked at, not acted on. ----
-const G = { tab: 'sessions', repos: [], loaded: false, cur: null, stack: [], wrap: store.get('maestro-wrap') !== '0' };
+const G = { tab: 'sessions', repos: [], loaded: false, cur: null, stack: [], wrap: store.get('stx-workbench-wrap') !== '0' };
 const gitTop = () => G.stack[G.stack.length - 1] || {};
 // where the repo screens are drawn: a screen of their own (from Projects), or inside the session that works there
 const gitUI = () => G.inline ? { body: $('#sgbody'), title: $('#sgtitle'), sub: $('#sgsub'), wrap: $('#sgwrap') } : { body: $('#gbody'), title: $('#gtitle'), sub: $('#gsub'), wrap: $('#gwrap') };
@@ -1040,7 +1040,7 @@ $('#pairshot').addEventListener('change', async (e) => {
       c.getContext('2d', { willReadFrequently: true }).drawImage(img, (W - w) / 2, (H - h) / 2, w, h, 0, 0, c.width, c.height);
       let t = ''; try { t = await read(c); } catch (_) {} if (t) { seen = t; if (scanned(t)) return; break look; }
     }
-    say(seen ? 'That code is not a Maestro pairing code. On the computer, type > and choose Pair a phone.' : 'No code was found in that picture. Hold the phone closer, so the code fills most of the frame, and try again.', 'bad');
+    say(seen ? 'That code is not an STX Workbench pairing code. On the computer, type > and choose Pair a phone.' : 'No code was found in that picture. Hold the phone closer, so the code fills most of the frame, and try again.', 'bad');
   } catch (err) { say(String(err.message || err), 'bad'); }
 });
 
@@ -1109,7 +1109,7 @@ document.addEventListener('click', (e) => {
   if (s && t.closest('[data-act=esc]')) return void send({ op: 'say', name: s.name, text: '\x1b', enter: false });
   if (s && t.closest('.open')) return openView(s);
   if (t.closest('#answers [data-opt]')) { const c = S.cur; if (!c) return; buzz(15); const o = t.closest('[data-opt]').dataset.opt; if (c.mode === 'term') send({ op: 'in', id: c.id, data: o }); else send({ op: 'say', name: c.name, text: o, enter: false }); return; }
-  if (t.closest('[data-mode]')) { const m = t.closest('[data-mode]').dataset.mode; if (m === 'chat' || m === 'detail') store.set('maestro-mode', m); if (S.cur) S.cur.toChat = false; return setMode(m); }
+  if (t.closest('[data-mode]')) { const m = t.closest('[data-mode]').dataset.mode; if (m === 'chat' || m === 'detail') store.set('stx-workbench-mode', m); if (S.cur) S.cur.toChat = false; return setMode(m); }
   if (t.closest('[data-wpage]')) { const c = S.cur; if (c && c.mode === 'web') { c.wpick = t.closest('[data-wpage]').dataset.wpage; send({ op: 'browser', name: c.name, page: c.wpick }); drawWeb(); } return; }
   if (t.closest('#add')) { $('#nfind').value = ''; drawNew(); return sheet('#sheet-new'); }
   if (t.closest('#darkbtn')) { const on = !S.dark; if (send({ op: 'dark', on })) { S.dark = on; drawDark(); buzz(10); say(on ? 'The computer’s screens are going dark' : 'The computer’s screens are coming back'); } return; }
@@ -1124,19 +1124,19 @@ document.addEventListener('click', (e) => {
   if (t.closest('#scanbtn')) return scan();
   if (t.closest('#scanstop')) return scanStop();
   if (t.closest('#gback') || t.closest('#sgback')) return gitBack();
-  if (t.closest('#gwrap') || t.closest('#sgwrap')) { G.wrap = !G.wrap; store.set('maestro-wrap', G.wrap ? null : '0'); return drawGit(true); }
+  if (t.closest('#gwrap') || t.closest('#sgwrap')) { G.wrap = !G.wrap; store.set('stx-workbench-wrap', G.wrap ? null : '0'); return drawGit(true); }
   if (t.closest('[data-repo]')) { const r = G.repos.find((x) => `${x.proj}|${x.repo}` === t.closest('[data-repo]').dataset.repo); if (r) openRepo(r); return; }
   if (t.closest('[data-gsess]')) { const who = listed(t.closest('[data-gsess]').dataset.gsess); if (who) { closeGit(); openView(who); } return; }
   if (t.closest('[data-gfile]')) { const b = t.closest('[data-gfile]'); return gitPush({ k: 'diff', kind: b.dataset.kind, path: b.dataset.gfile, sha: b.dataset.sha || '' }); }
   if (t.closest('[data-gsha]')) { const b = t.closest('[data-gsha]'); return gitPush({ k: 'commit', sha: b.dataset.gsha, subject: b.dataset.subject || '' }); }
   if (t.closest('#pushbtn')) return pushToggle();
-  if (t.closest('#unpair')) { const b = $('#unpair'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to unpair'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Unpair this device'; }, 4000); return; } S.token = ''; store.set('maestro-token', null); sheet(null); if (S.ws) S.ws.close(); return showPair(); }
+  if (t.closest('#unpair')) { const b = $('#unpair'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to unpair'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Unpair this device'; }, 4000); return; } S.token = ''; store.set('stx-workbench-token', null); sheet(null); if (S.ws) S.ws.close(); return showPair(); }
   if (t.closest('[data-proj]')) { S.proj = t.closest('[data-proj]').dataset.proj; const f = $('#nfind'); f.value = ''; f.blur(); return drawNew(); }
   if (t.closest('[data-kind]')) { S.kind = t.closest('[data-kind]').dataset.kind; return drawNew(); }
   if (t.closest('#back')) return closeView();
   if (t.closest('#mraw')) { sheet(null); return setMode('term'); }
   if (t.closest('#more')) { const c = S.cur; if (!c) return; $('#mraw').hidden = c.kind !== 'claude' || c.mode === 'term'; $('#mtitle').textContent = c.label; $('#msize').textContent = fontSize(); return sheet('#sheet-more'); }
-  if (t.closest('[data-size]')) { S.font = Math.max(-3, Math.min(7, S.font + Number(t.closest('[data-size]').dataset.size))); store.set('maestro-font', String(S.font)); $('#msize').textContent = fontSize(); if (S.cur && S.cur.term) { S.cur.term.options.fontSize = fontSize(); refit(); } return; }
+  if (t.closest('[data-size]')) { S.font = Math.max(-3, Math.min(7, S.font + Number(t.closest('[data-size]').dataset.size))); store.set('stx-workbench-font', String(S.font)); $('#msize').textContent = fontSize(); if (S.cur && S.cur.term) { S.cur.term.options.fontSize = fontSize(); refit(); } return; }
   if (t.closest('#mend')) { const c = S.cur; if (!c || !c.name) return sheet(null); if (!$('#mend').dataset.sure) return armEnd(true); send({ op: 'end', name: c.name }); sheet(null); return closeView(); }
 });
 // the keys above the keyboard must not take it away from where you are typing
@@ -1153,7 +1153,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('submit', (e) => {
   e.preventDefault(); const f = e.target;
   if (f.id === 'pairform') { const v = $('#pairin').value.trim(); const digits = v.replace(/[\s-]/g, ''); const tok = /^\d{6}$/.test(digits) ? digits : v.includes('#') ? v.slice(v.indexOf('#') + 1) : v; if (!/^\d{6}$/.test(tok) && tok.length < 16) return say('Type the six digits the computer shows', 'bad'); $('#pairin').blur(); S.pair = tok; S.tries = 0; return connect(); }
-  if (f.id === 'sheet-new') { if (S.proj == null) return say('No project here keeps its sessions running', 'bad'); store.set('maestro-proj', S.proj); const p = S.projects.find((x) => String(x.i) === String(S.proj)); const text = S.kind === 'claude' ? $('#nprompt').value.trim() : ''; openView({ name: '', kind: S.kind, label: text ? text.replace(/\s+/g, ' ').slice(0, 60) : S.kind === 'claude' ? 'Claude' : 'Shell', project: p ? p.name : '' }, { kind: S.kind, proj: Number(S.proj), prompt: text, place: p ? p.name : '' }); $('#nprompt').value = ''; return; }
+  if (f.id === 'sheet-new') { if (S.proj == null) return say('No project here keeps its sessions running', 'bad'); store.set('stx-workbench-proj', S.proj); const p = S.projects.find((x) => String(x.i) === String(S.proj)); const text = S.kind === 'claude' ? $('#nprompt').value.trim() : ''; openView({ name: '', kind: S.kind, label: text ? text.replace(/\s+/g, ' ').slice(0, 60) : S.kind === 'claude' ? 'Claude' : 'Shell', project: p ? p.name : '' }, { kind: S.kind, proj: Number(S.proj), prompt: text, place: p ? p.name : '' }); $('#nprompt').value = ''; return; }
   if (f.id === 'compose') {
     const c = S.cur; const inp = $('#line'); if (!c) return; const text = inp.value; const what = $('#send').dataset.what; inp.value = ''; buzz(10);
     if (!termish(c)) { if (text.trim()) { send({ op: 'say', name: c.name, text: text.trim() }); if (c.mode === 'web' || c.mode === 'git') say('Sent'); const box = $('#chat'); setTimeout(() => { box.scrollTop = box.scrollHeight; }, 50); } else if (what === 'stop') send({ op: 'say', name: c.name, text: '\x1b', enter: false }); }

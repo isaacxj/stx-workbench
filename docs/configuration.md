@@ -1,13 +1,13 @@
 # Configuration
 
-Maestro keeps one file, `maestro.config.json`. The app writes it; you rarely edit it by hand.
-[`maestro.config.example.json`](../maestro.config.example.json) shows the shape.
+STX Workbench keeps one file, `stx-workbench.config.json`. The app writes it; you rarely edit it by hand.
+[`stx-workbench.config.example.json`](../stx-workbench.config.example.json) shows the shape.
 
 | System | Where |
 | --- | --- |
-| Windows | beside the program, or `%APPDATA%\Maestro` when that folder cannot be written |
-| macOS | `~/Library/Application Support/Maestro` |
-| Linux | `~/.config/maestro` |
+| Windows | beside the program, or `%APPDATA%\STX Workbench` when that folder cannot be written |
+| macOS | `~/Library/Application Support/STX Workbench` |
+| Linux | `~/.config/stx-workbench` |
 
 | Field | Meaning |
 | --- | --- |
@@ -26,18 +26,18 @@ Maestro keeps one file, `maestro.config.json`. The app writes it; you rarely edi
 | `projects[].audits` | Extra folders whose `.md` and `.txt` files appear under Audits |
 | `projects[].kit` | Optional: a script that answers the Ship and Checks screens ([kit.md](kit.md)) |
 
-Per project, `<harness>/maestro.json` may hold `{ "hot": ["src/a.ts", …], "limit": 120000 }`: the files whose rule load the
+Per project, `<harness>/stx-workbench.json` may hold `{ "hot": ["src/a.ts", …], "limit": 120000 }`: the files whose rule load the
 home screen measures, and the number of characters it is held against.
 
-## What Maestro writes
+## What STX Workbench writes
 
 On disk, only this:
 
-- `maestro.config.json` and `maestro.log` (interface errors), in the folder above.
+- `stx-workbench.config.json` and `stx-workbench.log` (interface errors), in the folder above.
 - A memory, skill or rule when you save an edit. The first copy of a changed file each day is kept in `<harness>/archive/`
   (skills: `~/.claude/backups/`). A retired rule is kept in `<harness>/archive/retired-laws.md`.
 - The starter harness, when you ask for it: missing files only, nothing is replaced.
-- `term.sh`, `tmux.conf` and `playwright.json` in `~/.local/share/maestro/` (on Windows inside the WSL distro), the first time a session is
+- `term.sh`, `tmux.conf` and `playwright.json` in `~/.local/share/stx-workbench/` (on Windows inside the WSL distro), the first time a session is
   opened. See [wsl/README.md](../wsl/README.md).
 - A new copy of the program, when you install an update. The one it replaces is kept beside it with `.old` added until the
   next start.
@@ -54,6 +54,6 @@ There is no telemetry. The interface talks to the Rust side over the window's ow
 Nothing listens on the network unless you turn [remote access](remote.md) on. It then answers only what arrives over your
 Tailscale network, and only devices you have paired.
 
-The only request Maestro makes on its own is the update check: one question to GitHub's public API, made when you open the Updates screen,
+The only request STX Workbench makes on its own is the update check: one question to GitHub's public API, made when you open the Updates screen,
 or at start if you turned `checkUpdates` on. An update is downloaded over HTTPS from this repository's releases and is not
 signed.

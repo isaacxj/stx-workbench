@@ -8,7 +8,7 @@
 //   node tools/leak-check.mjs --install   make it this clone's pre-commit and pre-push hook
 //
 // Your private words never enter the repository. They come from two git-ignored files in the repo folder:
-//   maestro.config.json   every project's name and folder name (4 letters or more) counts as private
+//   stx-workbench.config.json   every project's name and folder name (4 letters or more) counts as private
 //   .private-words        one regular expression per line (# starts a comment; "!name" lets a project name through)
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, chmodSync } from 'node:fs';
@@ -46,17 +46,17 @@ for (const w of words.filter((w) => !w.startsWith('!'))) {
   try { rules.push({ why: 'a private word (.private-words)', re: new RegExp(w, 'gi') }); } catch (e) { console.error(`.private-words: "${w}" is not a regular expression (${e.message})`); process.exit(2); }
 }
 let fromConfig = 0;
-if (existsSync(join(root, 'maestro.config.json'))) {
+if (existsSync(join(root, 'stx-workbench.config.json'))) {
   try {
     const names = new Set();
-    for (const p of JSON.parse(readFileSync(join(root, 'maestro.config.json'), 'utf8')).projects || []) {
+    for (const p of JSON.parse(readFileSync(join(root, 'stx-workbench.config.json'), 'utf8')).projects || []) {
       for (const n of [p.name, String(p.root || '').split(/[\\/]/).pop()]) if (n) names.add(String(n).toLowerCase());
     }
-    names.delete(basename(root).toLowerCase()); names.delete('maestro');
+    names.delete(basename(root).toLowerCase()); names.delete('stx-workbench');
     const list = [...names].filter((n) => n.length >= 4 && !allowed.has(n)).sort((a, b) => b.length - a.length);
     fromConfig = list.length;
-    if (list.length) rules.push({ why: 'one of your project names (maestro.config.json)', re: new RegExp(`(?<![A-Za-z0-9_-])(${list.map(esc).join('|')})(?![A-Za-z0-9_-])`, 'gi') });
-  } catch (e) { console.error(`maestro.config.json could not be read: ${e.message}`); }
+    if (list.length) rules.push({ why: 'one of your project names (stx-workbench.config.json)', re: new RegExp(`(?<![A-Za-z0-9_-])(${list.map(esc).join('|')})(?![A-Za-z0-9_-])`, 'gi') });
+  } catch (e) { console.error(`stx-workbench.config.json could not be read: ${e.message}`); }
 }
 
 // ---- what is scanned ----

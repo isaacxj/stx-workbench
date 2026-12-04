@@ -13,6 +13,11 @@ loaded for the files it is about; keep rules that concern one area in a file sco
 - **Write a rule only for what the code cannot tell you**: a decision and its reason, a convention that is not obvious, a trap someone fell into. No file locations, no one-off fixes.
 - **A rule that no longer holds is removed**, not left with a note; the log keeps the history.
 
+## Skills
+- **A procedure done twice becomes a skill**: write it with `/sop`, so the next session follows it instead of re-deriving it.
+- **Follow the skill when one fits**: check `{{dir}}/skills/` and `~/.claude/skills/` before working a procedure out from scratch.
+- **Fix the skill, not the session**: when a skill's step is wrong or missing, correct the SKILL.md in the same piece of work.
+
 ## Evidence
 - **Say how each claim was established**: `ran:` (the command and what it printed), `read:` (what the source showed), `not run:` (why). An unrun check is never reported as passing.
 - **Missing coverage is unknown, not absence**: an empty list or a quiet log proves nothing on its own.

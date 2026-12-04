@@ -3,9 +3,34 @@
 Notable changes, newest first. The format follows [Keep a Changelog](https://keepachangelog.com); versions follow
 [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-04
+
+The first STX Workbench release: a fork of [Maestro](https://github.com/Nils-Kelley/maestro) by Nils Kelley, taken at its
+`main` branch (commit `82703cd`, Maestro 0.4.1.1 plus its unreleased work).
+
+### Changed
+- Renamed to STX Workbench: the program (`stx-workbench.exe`), its window, its files (`stx-workbench.config.json`,
+  `stx-workbench.log`, `<harness>/stx-workbench.json`) and the folders it keeps them in (`%APPDATA%\STX Workbench`,
+  `~/.config/stx-workbench`, `~/.local/share/stx-workbench`). Nothing is read from Maestro's old files or folders.
+- A new mark: a W, drawn like a signal trace, inside an open ring.
+- Updates come from this repository's releases (`isaacxj/stx-workbench`), not Maestro's.
+- The starter harness puts skills first: its instructions and rules say that a procedure done twice becomes a skill, and
+  that an existing skill is followed before a procedure is worked out again.
 
 ### Added
+- `/sop` in the starter harness: writes one procedure down as a skill, in the project (`<harness>/skills/`) or for every
+  project (`~/.claude/skills/`), with its trigger words, its steps, how to tell it worked and the traps met before.
+
+### Removed
+- The upstream author's own agent files (`CLAUDE.md`, `.claude/`, `REQUIREMENTS.md`).
+
+## Maestro, before the fork
+
+What follows is Maestro's own history, as it was written there.
+
+### Unreleased at the fork point (all of it is in STX Workbench 0.1.0)
+
+#### Added
 - The computer's screens on a paired device: Screens on the remote page shows every display, and one of them alone, enlarged
   with two fingers and filling the phone when it is turned. Only the parts of a display that changed are sent. Windows only
   for now.
@@ -19,10 +44,10 @@ Notable changes, newest first. The format follows [Keep a Changelog](https://kee
   the screens back; moving the mouse does not.
 - A release has a name of its own (0.4.1.1) beside the three numbers Cargo builds.
 
-### Fixed
+#### Fixed
 - On Windows, a quick click on the top bar no longer stops the window from being dragged until the app is started again.
 
-### Security
+#### Security
 - The remote page names its own script to the browser by its SHA-256 and no longer allows any script written into the page:
   text from a session cannot run as script there.
 - A device's token is replaced every day. A replaced token that is shown again ends that device's pairing: a copy is good
@@ -30,15 +55,15 @@ Notable changes, newest first. The format follows [Keep a Changelog](https://kee
 - "Answer only at the secure address": the plain address sends other devices on to the one with a certificate.
 - A device can be set to only watch: nothing is typed, started or ended from it.
 
-## [0.4.1] - 2026-11-23
+### Maestro 0.4.1 - 2026-11-23
 
-### Changed
+#### Changed
 - Remote access: a session has a Git view (what has changed in its repo, with diffs), and Terminal on a Claude Code
   session is a shell of your own in its project. Claude Code's own screen is under `···`.
 
-## [0.4.0] - 2026-11-22
+### Maestro 0.4.0 - 2026-11-22
 
-### Added
+#### Added
 - Remote access: your running sessions on a phone or another computer, over your own Tailscale network. A card per session
   with its last lines, one-tap answers and a reply line, and each session as a full terminal with a row of keys for a phone.
   Off unless you turn it on (`> Remote access`). A device pairs by scanning a code that works once; each device then has a
@@ -62,41 +87,41 @@ Notable changes, newest first. The format follows [Keep a Changelog](https://kee
 - Console tabs can be put in any order: drag a tab to another slot, or press `Ctrl+Shift+PageUp` / `PageDown` to move the
   session you are in. The tiles and the `Alt+1`…`9` numbers follow, and sessions that outlive the app come back in that order.
 
-## [0.3.1] - 2026-11-20
+### Maestro 0.3.1 - 2026-11-20
 
-### Added
+#### Added
 - macOS and Linux. A project there is simply its folder; sessions live in a tmux server on the machine and outlive the app;
   the shell button opens your own shell. Clipboard, start at sign-in, the update system and the app's own files each use what
   the system provides. Releases carry a build for Windows, Linux, and Apple-silicon and Intel Macs.
 
-### Fixed
+#### Fixed
 - A desktop without a tray no longer stops the app from starting.
 
-## [0.3.0] - 2026-11-19
+### Maestro 0.3.0 - 2026-11-19
 
-### Added
+#### Added
 - The home screen starts sessions: type a task, pick a project, and Claude Code starts there while you stay on the screen.
 - Session cards, on the home screen and in the Console's "All": the answers a session is waiting for are buttons, any session
   can be replied to from its card, and a small trace shows how busy it has been over the last five minutes.
 - One project picker everywhere: a list you can type into, favourites first and starred in place, with what is running in each.
 
-### Changed
+#### Changed
 - The Console's start bar is one control: where, then Claude, Ubuntu or PowerShell, with drawn icons instead of letters.
 
-## [0.2.0] - 2026-11-19
+### Maestro 0.2.0 - 2026-11-19
 
-### Added
+#### Added
 - Updates: `> Check for updates` asks GitHub for the latest release, shows what changed and installs it in one step. Checking
   at start is opt-in ("Check when Maestro starts"); a newer version then shows on the home screen.
 - `Ctrl+V`, `Shift+Insert` and a right click paste into a session, as one paste; the clipboard is read by the app when the
   page is refused. Before, plain `Ctrl+V` sent a control key instead of the text.
 - Projects can be starred and unstarred from the Console's one-click list, and any project added to it from a picker there.
 
-## [0.1.0] - 2026-11-19
+### Maestro 0.1.0 - 2026-11-19
 
 The first public version.
 
-### Added
+#### Added
 - The Console: Claude Code, Ubuntu and PowerShell sessions in any project, as tabs, tiles (1, 2, 4, 6), an overview card per
   session, and windows of their own. Sessions inside WSL outlive the app and are reopened with their scroll-back.
 - The harness screens: Memory, Skills, Rules, Hooks, Work and Audits, with one search across all of them; edit a memory, a

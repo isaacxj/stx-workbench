@@ -2,9 +2,9 @@
 src-tauri/target/
 src-tauri/gen/
 
-# this machine's project list and the app's own log (the app writes both; maestro.config.example.json shows the shape)
-maestro.config.json
-maestro.log
+# this machine's project list and the app's own log (the app writes both; stx-workbench.config.example.json shows the shape)
+stx-workbench.config.json
+stx-workbench.log
 *.bak
 
 # words that must never be committed: read by tools/leak-check.mjs, one pattern per line

@@ -1,13 +1,13 @@
 [package]
-name = "maestro"
-version = "0.4.2"
+name = "stx-workbench"
+version = "0.1.0"
 edition = "2021"
-description = "Maestro: your agents and their harness, in one place"
+description = "STX Workbench: an open-source workbench for Claude Code. Keep your skills, run sessions side by side, review every diff."
 
-# What this release is called: the tag (v0.4.1.1), what the app says it is, and what its update check compares.
+# What this release is called: the tag (v0.1.0), what the app says it is, and what its update check compares.
 # Cargo takes three numbers only, so `version` above goes up by one with each release and this says the name.
-[package.metadata.maestro]
-shown = "0.4.1.1"
+[package.metadata.stx-workbench]
+shown = "0.1.0"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

@@ -3,12 +3,12 @@
 ## Reporting
 
 Please report a vulnerability privately, through GitHub's "Report a vulnerability" button on the
-[Security tab](https://github.com/Nils-Kelley/maestro/security), not in a public issue. Say what you found, how to reproduce it,
+[Security tab](https://github.com/isaacxj/stx-workbench/security), not in a public issue. Say what you found, how to reproduce it,
 and which version or commit. You will get an answer within a week.
 
 ## What is in scope
 
-Maestro reads and writes files in the projects you add, runs `git` and `wsl.exe`, and starts terminals. Things worth reporting:
+STX Workbench reads and writes files in the projects you add, runs `git` and `wsl.exe`, and starts terminals. Things worth reporting:
 
 - a way for the content of a project (a file name, a rule, a log entry, terminal output, a commit message) to make the app run
   a command, write outside the project's harness folder, or read a file it should not;
@@ -19,11 +19,11 @@ Maestro reads and writes files in the projects you add, runs `git` and `wsl.exe`
 - a secret shown on screen that the app should have cut (the first request of a session is shown in lists; pasted logins are
   removed from it).
 
-## What Maestro does not do
+## What STX Workbench does not do
 
 It has no telemetry. Nothing listens on the network unless you turn remote access on ([docs/remote.md](docs/remote.md)): a
 paired device can type into your sessions, so pair only your own. Its only network request is the update check (GitHub's public releases API), made when you ask, or at
 start if you turned that on; installing an update downloads the build from this repository's releases over HTTPS. Builds are not
 signed. It does not store credentials. Sessions run with your own
 permissions, exactly as if you had opened a terminal; what Claude Code may do inside a session is governed by Claude Code's own
-settings, not by Maestro.
+settings, not by STX Workbench.

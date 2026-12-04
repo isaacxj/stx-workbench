@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Maestro",
-  "version": "0.4.2",
-  "identifier": "app.maestro.deck",
+  "productName": "STX Workbench",
+  "version": "0.1.0",
+  "identifier": "dev.statixx.workbench",
   "build": {
     "frontendDist": "../ui"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Maestro",
+        "title": "STX Workbench",
         "width": 1180,
         "height": 800,
         "center": true,

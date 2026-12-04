@@ -6,4 +6,4 @@ In short: be kind, assume good faith, criticise the work and not the person, and
 issues, pull requests and anywhere else the project is discussed.
 
 To report a problem, use GitHub's "Report content" on the comment or issue concerned, or contact the maintainer privately
-through the [Security tab](https://github.com/Nils-Kelley/maestro/security). Reports are kept confidential.
+through the [Security tab](https://github.com/isaacxj/stx-workbench/security). Reports are kept confidential.

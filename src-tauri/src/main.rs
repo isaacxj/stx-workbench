@@ -1,4 +1,4 @@
-// Maestro — a project's harness, one keypress away. The Rust side reads and writes the files; the page never touches the disk
+// STX Workbench — a project's harness, one keypress away. The Rust side reads and writes the files; the page never touches the disk
 // and there is no port: every call below arrives over the window's own IPC.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -20,18 +20,18 @@ const PLATFORM: &str = if cfg!(windows) { "windows" } else if cfg!(target_os = "
 fn home_dir() -> Option<PathBuf> {
     std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).filter(|h| !h.is_empty()).map(PathBuf::from)
 }
-/// Where the app keeps its own two files (maestro.config.json, maestro.log) when they are not beside the program:
-/// %APPDATA%\Maestro on Windows, ~/Library/Application Support/Maestro on macOS, ~/.config/maestro on Linux.
+/// Where the app keeps its own two files (stx-workbench.config.json, stx-workbench.log) when they are not beside the program:
+/// %APPDATA%\STX Workbench on Windows, ~/Library/Application Support/STX Workbench on macOS, ~/.config/stx-workbench on Linux.
 fn app_data() -> Option<PathBuf> {
     if cfg!(windows) {
-        std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("Maestro"))
+        std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("STX Workbench"))
     } else if cfg!(target_os = "macos") {
-        home_dir().map(|h| h.join("Library").join("Application Support").join("Maestro"))
+        home_dir().map(|h| h.join("Library").join("Application Support").join("STX Workbench"))
     } else {
-        std::env::var_os("XDG_CONFIG_HOME").filter(|d| !d.is_empty()).map(PathBuf::from).or_else(|| home_dir().map(|h| h.join(".config"))).map(|d| d.join("maestro"))
+        std::env::var_os("XDG_CONFIG_HOME").filter(|d| !d.is_empty()).map(PathBuf::from).or_else(|| home_dir().map(|h| h.join(".config"))).map(|d| d.join("stx-workbench"))
     }
 }
-/// maestro.config.json beside the program, in a folder above it (target/release → the project folder), or in %APPDATA%\Maestro.
+/// stx-workbench.config.json beside the program, in a folder above it (target/release → the project folder), or in %APPDATA%\STX Workbench.
 fn config_path() -> Option<PathBuf> {
     let mut dirs: Vec<PathBuf> = vec![];
     if let Ok(exe) = std::env::current_exe() {
@@ -47,7 +47,7 @@ fn config_path() -> Option<PathBuf> {
     if let Some(d) = app_data() {
         dirs.push(d);
     }
-    dirs.iter().map(|d| d.join("maestro.config.json")).find(|f| f.exists())
+    dirs.iter().map(|d| d.join("stx-workbench.config.json")).find(|f| f.exists())
 }
 fn config() -> Value {
     let mut c = config_path().and_then(|f| serde_json::from_str::<Value>(&rd(&f)).ok()).filter(|c| c.is_object()).unwrap_or(json!({}));
@@ -63,13 +63,13 @@ fn save_config(c: &Value) -> Result<(), String> {
     }
     // the first project on this machine: the file does not exist yet. On Windows it goes beside the program when that folder
     // can be written; elsewhere (and on macOS and Linux always) into the app's own folder.
-    let beside = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("maestro.config.json")));
+    let beside = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("stx-workbench.config.json")));
     if let (true, Some(f)) = (cfg!(windows), &beside) {
         if fs::write(f, &text).is_ok() { return Ok(()); }
     }
-    let dir = app_data().ok_or("there is nowhere to keep maestro.config.json: the home folder of this user is not known")?;
+    let dir = app_data().ok_or("there is nowhere to keep stx-workbench.config.json: the home folder of this user is not known")?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    fs::write(dir.join("maestro.config.json"), text).map_err(|e| e.to_string())
+    fs::write(dir.join("stx-workbench.config.json"), text).map_err(|e| e.to_string())
 }
 
 struct Project {
@@ -140,7 +140,7 @@ fn instructions_of(root: &Path, dot: &Path) -> PathBuf {
 fn rel(dot: &Path) -> String {
     dot.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| ".claude".into())
 }
-/// Which project of maestro.config.json is open.
+/// Which project of stx-workbench.config.json is open.
 /// Each window shows a project of its own; a window not in the map shows the first one.
 struct Cur(Mutex<std::collections::HashMap<String, usize>>);
 fn cur_of(cur: &State<Cur>, window: &tauri::WebviewWindow) -> usize {
@@ -150,7 +150,7 @@ fn project(cur: &State<Cur>, window: &tauri::WebviewWindow) -> Result<Project, S
     let i = cur_of(cur, window);
     project_at(i)
 }
-/// Whether a project of maestro.config.json has its agent on Windows itself. "native" is a Windows matter (no WSL in between);
+/// Whether a project of stx-workbench.config.json has its agent on Windows itself. "native" is a Windows matter (no WSL in between);
 /// on macOS and Linux every project is simply on this machine.
 fn runs_direct(p: &Value) -> bool {
     let s = |k: &str| p[k].as_str().unwrap_or("");
@@ -159,7 +159,7 @@ fn runs_direct(p: &Value) -> bool {
 /// The project at one place in the list (a session belongs to its project, whichever one the window is showing).
 fn project_at(i: usize) -> Result<Project, String> {
     let c = config();
-    let p = c["projects"].get(i).or_else(|| c["projects"].get(0)).ok_or("maestro.config.json names no project")?;
+    let p = c["projects"].get(i).or_else(|| c["projects"].get(0)).ok_or("stx-workbench.config.json names no project")?;
     let s = |k: &str| p[k].as_str().unwrap_or("").to_string();
     let root = PathBuf::from(s("root"));
     let dot = dot_of(&root);
@@ -170,7 +170,7 @@ fn project_at(i: usize) -> Result<Project, String> {
 /// one place that knows how a ledger row closes; this app never re-implements it. Inside WSL `--exec` starts it with the
 /// arguments as given: through a shell, wsl.exe re-splits the line and a quoted script arrives in pieces.
 fn wsl(p: &Project, args: &[&str]) -> Result<String, String> {
-    if p.kit.is_empty() || p.host() == Host::Direct || (p.host() == Host::Wsl && p.wsl_root.is_empty()) { return Err("this needs a kit: a script named as \"kit\" for this project in maestro.config.json (see docs/kit.md)".into()); }
+    if p.kit.is_empty() || p.host() == Host::Direct || (p.host() == Host::Wsl && p.wsl_root.is_empty()) { return Err("this needs a kit: a script named as \"kit\" for this project in stx-workbench.config.json (see docs/kit.md)".into()); }
     let mut all: Vec<&str> = vec![&p.kit];
     all.extend_from_slice(args);
     let out = p.bash_command(true, &all).output().map_err(|e| format!("the kit could not be started: {e}"))?;
@@ -513,9 +513,9 @@ fn load(cur: State<Cur>, window: tauri::WebviewWindow) -> Result<Value, String> 
     }
     audits.sort_by(|a, b| b["date"].as_str().unwrap_or("").cmp(a["date"].as_str().unwrap_or("")));
     let probes: Value = serde_json::from_str(&rd(&claude.join("state").join("probes-audit.json"))).unwrap_or(Value::Null);
-    // the files whose rule load the home screen measures, and the limit it is held against: a kit's ctx.json or the project's own maestro.json
+    // the files whose rule load the home screen measures, and the limit it is held against: a kit's ctx.json or the project's own stx-workbench.json
     let ctx: Value = serde_json::from_str(&rd(&claude.join("ctx.json"))).unwrap_or(json!({}));
-    let own: Value = serde_json::from_str(&rd(&claude.join("maestro.json"))).unwrap_or(json!({}));
+    let own: Value = serde_json::from_str(&rd(&claude.join("stx-workbench.json"))).unwrap_or(json!({}));
     let hot = if own["hot"].is_array() { own["hot"].clone() } else { ctx["size"]["hot"].clone() };
     let past = if recent.is_empty() { past_conversations(&p) } else { vec![] };
 
@@ -847,7 +847,7 @@ fn mark_live(repo: String, sha: String, cur: State<Cur>, window: tauri::WebviewW
     let p = project(&cur, &window)?;
     if repo.is_empty() || !repo.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') { return Err("that is not a repo name".into()); }
     if sha.len() < 7 || sha.len() > 40 || !sha.chars().all(|c| c.is_ascii_hexdigit()) { return Err("that is not a commit id (7 to 40 hex characters)".into()); }
-    wsl(&p, &["deploy", "--mark", &repo, &sha, "--by", "Maestro"])
+    wsl(&p, &["deploy", "--mark", &repo, &sha, "--by", "STX Workbench"])
 }
 #[tauri::command(async)]
 fn close_rows(cur: State<Cur>, window: tauri::WebviewWindow) -> Result<String, String> {
@@ -868,7 +868,7 @@ fn end_session(id: String, cur: State<Cur>, window: tauri::WebviewWindow) -> Res
     let text = fs::read_to_string(&file).map_err(|e| e.to_string())?;
     if !text.lines().any(|l| l.trim_end() == "status: live") { return Err("that draft is not live".into()); }
     let crlf = text.contains("\r\n");
-    let out: Vec<String> = text.replace("\r\n", "\n").split('\n').map(|l| if l == "status: live" { format!("status: ended {} (marked in Maestro)", today()) } else { l.to_string() }).collect();
+    let out: Vec<String> = text.replace("\r\n", "\n").split('\n').map(|l| if l == "status: live" { format!("status: ended {} (marked in STX Workbench)", today()) } else { l.to_string() }).collect();
     let joined = out.join("\n");
     fs::write(&file, if crlf { joined.replace('\n', "\r\n") } else { joined }).map_err(|e| e.to_string())
 }
@@ -1054,7 +1054,7 @@ fn add_project(folder: String, name: String, runs: Option<String>, cur: State<Cu
     let n = one_line(&name);
     if !n.is_empty() { entry["name"] = json!(n); }
     let mut c = config();
-    let list = c["projects"].as_array_mut().ok_or("maestro.config.json has no projects list")?;
+    let list = c["projects"].as_array_mut().ok_or("stx-workbench.config.json has no projects list")?;
     let (root, shown) = (entry["root"].as_str().unwrap_or("").to_lowercase(), entry["name"].as_str().unwrap_or("").to_lowercase());
     if list.iter().any(|p| p["root"].as_str().unwrap_or("").to_lowercase() == root) { return Err("that folder is already in the list".into()); }
     if list.iter().any(|p| p["name"].as_str().unwrap_or("").to_lowercase() == shown) { return Err("another project already has that name: give this one a different name".into()); }
@@ -1067,12 +1067,13 @@ fn add_project(folder: String, name: String, runs: Option<String>, cur: State<Cu
 }
 
 // ---- the starter harness: for a project that has none. Only files that are not there are written; nothing is ever replaced. ----
-const STARTER: [(&str, &str); 6] = [
+const STARTER: [(&str, &str); 7] = [
     ("{{instructions}}", include_str!("../../starter/INSTRUCTIONS.md")),
     ("{{dir}}/rules/harness.md", include_str!("../../starter/rules/harness.md")),
     ("{{dir}}/skills/log/SKILL.md", include_str!("../../starter/skills/log/SKILL.md")),
     ("{{dir}}/skills/rule/SKILL.md", include_str!("../../starter/skills/rule/SKILL.md")),
     ("{{dir}}/skills/recall/SKILL.md", include_str!("../../starter/skills/recall/SKILL.md")),
+    ("{{dir}}/skills/sop/SKILL.md", include_str!("../../starter/skills/sop/SKILL.md")),
     ("{{dir}}/log/{{date}}-harness-set-up.md", include_str!("../../starter/log/harness-set-up.md")),
 ];
 /// The layout a project already leans to: "agents" (AGENTS.md + .agents/) or "claude" (CLAUDE.md + .claude/).
@@ -1130,7 +1131,7 @@ fn starter_apply(layout: String, cur: State<Cur>, window: tauri::WebviewWindow) 
 #[tauri::command]
 fn set_favorite(i: usize, on: bool) -> Result<(), String> {
     let mut c = config();
-    let list = c["projects"].as_array_mut().ok_or("maestro.config.json has no projects list")?;
+    let list = c["projects"].as_array_mut().ok_or("stx-workbench.config.json has no projects list")?;
     let p = list.get_mut(i).ok_or("no such project")?;
     p["favorite"] = json!(on);
     save_config(&c)
@@ -1139,7 +1140,7 @@ fn set_favorite(i: usize, on: bool) -> Result<(), String> {
 #[tauri::command]
 fn remove_project(i: usize, cur: State<Cur>, _window: tauri::WebviewWindow) -> Result<(), String> {
     let mut c = config();
-    let list = c["projects"].as_array_mut().ok_or("maestro.config.json has no projects list")?;
+    let list = c["projects"].as_array_mut().ok_or("stx-workbench.config.json has no projects list")?;
     if i >= list.len() { return Err("no such project".into()); }
     if list.len() == 1 { return Err("the last project stays: add another one first".into()); }
     list.remove(i);
@@ -1314,7 +1315,7 @@ fn git_file(repo: String, path: String, cur: State<Cur>, window: tauri::WebviewW
     Ok(cap(String::from_utf8_lossy(&raw).to_string(), 300_000))
 }
 
-/// The projects of maestro.config.json and which one is open.
+/// The projects of stx-workbench.config.json and which one is open.
 #[tauri::command]
 fn projects(cur: State<Cur>, window: tauri::WebviewWindow) -> Value {
     let list = config()["projects"].as_array().cloned().unwrap_or_default();
@@ -1334,17 +1335,17 @@ fn set_project(i: usize, cur: State<Cur>, window: tauri::WebviewWindow) -> Resul
 
 // ---- updates: asked for by the user (or at start, if they turned that on). Nothing else in this program uses the network. ----
 /// The repository whose published releases this build updates from. A fork that publishes its own releases changes this line.
-const REPO: &str = "Nils-Kelley/maestro";
+const REPO: &str = "isaacxj/stx-workbench";
 /// The build a release carries for this system, and the program's name inside it.
-const ASSET: &str = if cfg!(windows) { "maestro-windows-x64.zip" } else if cfg!(target_os = "macos") { if cfg!(target_arch = "aarch64") { "maestro-macos-arm64.tar.gz" } else { "maestro-macos-x64.tar.gz" } } else { "maestro-linux-x64.tar.gz" };
-const EXE: &str = if cfg!(windows) { "maestro.exe" } else { "maestro" };
+const ASSET: &str = if cfg!(windows) { "stx-workbench-windows-x64.zip" } else if cfg!(target_os = "macos") { if cfg!(target_arch = "aarch64") { "stx-workbench-macos-arm64.tar.gz" } else { "stx-workbench-macos-x64.tar.gz" } } else { "stx-workbench-linux-x64.tar.gz" };
+const EXE: &str = if cfg!(windows) { "stx-workbench.exe" } else { "stx-workbench" };
 /// curl and tar as the system ships them. On Windows by their full path, so that nothing else on PATH can stand in for them.
 fn system_tool(name: &str) -> PathBuf {
     if cfg!(windows) { PathBuf::from(std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into())).join("System32").join(format!("{name}.exe")) } else { PathBuf::from(name) }
 }
 fn fetch(url: &str, to: Option<&Path>) -> Result<Vec<u8>, String> {
     let mut c = std::process::Command::new(system_tool("curl"));
-    c.args(["--silent", "--show-error", "--fail", "--location", "--max-time", "120", "--proto", "=https", "--user-agent", "maestro-update-check", "--header", "Accept: application/vnd.github+json"]);
+    c.args(["--silent", "--show-error", "--fail", "--location", "--max-time", "120", "--proto", "=https", "--user-agent", "stx-workbench-update-check", "--header", "Accept: application/vnd.github+json"]);
     if let Some(f) = to { c.arg("--output").arg(f); }
     c.arg(url);
     let out = quiet(c).output().map_err(|e| format!("curl could not be started ({e})"))?;
@@ -1367,7 +1368,7 @@ fn latest_release() -> Result<Value, String> {
     let tag = r["tag_name"].as_str().ok_or("GitHub's answer names no release")?.to_string();
     let want = format!("https://github.com/{REPO}/releases/download/");
     let asset = r["assets"].as_array().and_then(|a| a.iter().find(|x| x["name"] == ASSET)).and_then(|x| x["browser_download_url"].as_str()).filter(|u| u.starts_with(&want)).map(|u| u.to_string());
-    let current = env!("MAESTRO_VERSION");
+    let current = env!("STX_WORKBENCH_VERSION");
     Ok(json!({ "current": current, "latest": tag.trim_start_matches('v'), "tag": tag, "newer": newer(&tag, current), "notes": r["body"].as_str().unwrap_or("").chars().take(6000).collect::<String>(), "published": r["published_at"], "asset": asset }))
 }
 /// Ask GitHub whether a newer release has been published. This is the app's only network request, and it is made only here.
@@ -1380,7 +1381,7 @@ fn update_check() -> Result<Value, String> {
 /// What this build is, without asking anyone.
 #[tauri::command]
 fn update_state() -> Value {
-    json!({ "platform": PLATFORM, "current": env!("MAESTRO_VERSION"), "auto": config()["checkUpdates"].as_bool().unwrap_or(false), "repo": REPO })
+    json!({ "platform": PLATFORM, "current": env!("STX_WORKBENCH_VERSION"), "auto": config()["checkUpdates"].as_bool().unwrap_or(false), "repo": REPO })
 }
 /// Check at start, or only when asked (the default).
 #[tauri::command]
@@ -1399,7 +1400,7 @@ fn update_page(tag: String) -> Result<(), String> {
     quiet(c).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 /// Put a downloaded build in the place of this one. The running program cannot be overwritten but it can be renamed: it is moved
-/// aside as maestro.exe.old (removed at the next start), the new one takes its name, and a failure puts the old one back.
+/// aside as stx-workbench.exe.old (removed at the next start), the new one takes its name, and a failure puts the old one back.
 fn swap_in(dir: &Path, exe: &Path) -> Result<(), String> {
     let size = fs::metadata(dir.join(EXE)).map(|m| m.len()).map_err(|_| format!("the download holds no {EXE}"))?;
     if size < 1_000_000 { return Err(format!("the downloaded {EXE} is too small to be the program")); }
@@ -1433,7 +1434,7 @@ fn update_install(app: tauri::AppHandle) -> Result<String, String> {
     if r["newer"] != true { return Err(format!("this is already the latest version ({})", r["current"].as_str().unwrap_or(""))); }
     let url = r["asset"].as_str().ok_or("that release carries no build to download: open its page instead")?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let dir = std::env::temp_dir().join(format!("maestro-update-{}", r["latest"].as_str().unwrap_or("x")));
+    let dir = std::env::temp_dir().join(format!("stx-workbench-update-{}", r["latest"].as_str().unwrap_or("x")));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let zip = dir.join(ASSET);
@@ -1448,13 +1449,13 @@ fn update_install(app: tauri::AppHandle) -> Result<String, String> {
     let mut c;
     if cfg!(windows) {
         c = std::process::Command::new("powershell.exe");
-        c.args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", "Start-Sleep -Milliseconds 1500; Start-Process -FilePath $env:MAESTRO_EXE"]);
+        c.args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", "Start-Sleep -Milliseconds 1500; Start-Process -FilePath $env:STX_WORKBENCH_EXE"]);
     } else {
         c = std::process::Command::new("sh");
-        c.args(["-c", "sleep 1.5; exec \"$MAESTRO_EXE\" >/dev/null 2>&1 &"]);
+        c.args(["-c", "sleep 1.5; exec \"$STX_WORKBENCH_EXE\" >/dev/null 2>&1 &"]);
     }
-    c.env("MAESTRO_EXE", &exe);
-    quiet(c).spawn().map_err(|e| format!("the update is in place, but Maestro could not be restarted ({e}): start it yourself"))?;
+    c.env("STX_WORKBENCH_EXE", &exe);
+    quiet(c).spawn().map_err(|e| format!("the update is in place, but STX Workbench could not be restarted ({e}): start it yourself"))?;
     let tag = r["latest"].as_str().unwrap_or("").to_string();
     std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_millis(400)); app.exit(0); });
     Ok(tag)
@@ -1464,14 +1465,14 @@ const RUN_KEY: &str = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 /// Where "start at sign-in" is written on macOS (a launch agent) and Linux (an autostart entry). Windows keeps it in the registry.
 fn autostart_file() -> Option<PathBuf> {
     let home = home_dir()?;
-    if cfg!(target_os = "macos") { Some(home.join("Library").join("LaunchAgents").join("app.maestro.deck.plist")) } else if cfg!(windows) { None } else { Some(std::env::var_os("XDG_CONFIG_HOME").filter(|d| !d.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.join(".config")).join("autostart").join("maestro.desktop")) }
+    if cfg!(target_os = "macos") { Some(home.join("Library").join("LaunchAgents").join("dev.statixx.workbench.plist")) } else if cfg!(windows) { None } else { Some(std::env::var_os("XDG_CONFIG_HOME").filter(|d| !d.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.join(".config")).join("autostart").join("stx-workbench.desktop")) }
 }
-/// Does the system start Maestro at sign-in?
+/// Does the system start STX Workbench at sign-in?
 #[tauri::command]
 fn autostart_get() -> bool {
     if let Some(f) = autostart_file() { return f.exists(); }
     let mut c = std::process::Command::new("reg.exe");
-    c.args(["query", RUN_KEY, "/v", "Maestro"]);
+    c.args(["query", RUN_KEY, "/v", "STX Workbench"]);
     quiet(c).output().map(|o| o.status.success()).unwrap_or(false)
 }
 #[tauri::command]
@@ -1481,9 +1482,9 @@ fn autostart_set(on: bool) -> Result<bool, String> {
         if !on { let _ = fs::remove_file(&f); return Ok(autostart_get()); }
         let xml = |t: &str| t.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
         let text = if cfg!(target_os = "macos") {
-            format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>Label</key><string>app.maestro.deck</string>\n<key>ProgramArguments</key><array><string>{}</string><string>--hidden</string></array>\n<key>RunAtLoad</key><true/>\n</dict></plist>\n", xml(&exe.to_string_lossy()))
+            format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>Label</key><string>dev.statixx.workbench</string>\n<key>ProgramArguments</key><array><string>{}</string><string>--hidden</string></array>\n<key>RunAtLoad</key><true/>\n</dict></plist>\n", xml(&exe.to_string_lossy()))
         } else {
-            format!("[Desktop Entry]\nType=Application\nName=Maestro\nComment=Your agents and their harness, in one place\nExec=\"{}\" --hidden\nTerminal=false\nX-GNOME-Autostart-enabled=true\n", exe.to_string_lossy().replace('"', "\\\""))
+            format!("[Desktop Entry]\nType=Application\nName=STX Workbench\nComment=Your agents and their harness, in one place\nExec=\"{}\" --hidden\nTerminal=false\nX-GNOME-Autostart-enabled=true\n", exe.to_string_lossy().replace('"', "\\\""))
         };
         if let Some(d) = f.parent() { fs::create_dir_all(d).map_err(|e| e.to_string())?; }
         fs::write(&f, text).map_err(|e| e.to_string())?;
@@ -1491,16 +1492,16 @@ fn autostart_set(on: bool) -> Result<bool, String> {
     }
     let mut c = std::process::Command::new("reg.exe");
     if on {
-        c.args(["add", RUN_KEY, "/v", "Maestro", "/t", "REG_SZ", "/d", &format!("\"{}\" --hidden", exe.display()), "/f"]);
+        c.args(["add", RUN_KEY, "/v", "STX Workbench", "/t", "REG_SZ", "/d", &format!("\"{}\" --hidden", exe.display()), "/f"]);
     } else {
-        c.args(["delete", RUN_KEY, "/v", "Maestro", "/f"]);
+        c.args(["delete", RUN_KEY, "/v", "STX Workbench", "/f"]);
     }
     let out = quiet(c).output().map_err(|e| e.to_string())?;
     if !out.status.success() && on { return Err(String::from_utf8_lossy(&out.stderr).trim().to_string()); }
     Ok(autostart_get())
 }
 
-// ---- Claude Code sessions: the real program in a pseudo-terminal, shown by the page. Maestro adds nothing between you and it. ----
+// ---- Claude Code sessions: the real program in a pseudo-terminal, shown by the page. STX Workbench adds nothing between you and it. ----
 struct Term {
     writer: Box<dyn std::io::Write + Send>,
     master: Box<dyn portable_pty::MasterPty + Send>,
@@ -1516,17 +1517,17 @@ const TERM_SH: &str = include_str!("../../wsl/term.sh");
 const TMUX_CONF: &str = include_str!("../../wsl/tmux.conf");
 /// Settings for the Playwright tool that make the Chrome it starts one that can be watched (see docs/remote.md).
 const PLAYWRIGHT_JSON: &str = include_str!("../../wsl/playwright.json");
-/// Put the session scripts where bash can run them (~/.local/share/maestro; inside WSL that is written through the
+/// Put the session scripts where bash can run them (~/.local/share/stx-workbench; inside WSL that is written through the
 /// \\wsl.localhost share) whenever they differ from this build's, and return term.sh's path as that bash sees it.
 fn launcher(p: &Project) -> Result<String, String> {
     let (dir, seen) = if p.host() == Host::Local {
-        let d = home_dir().ok_or("the home folder of this user is not known")?.join(".local").join("share").join("maestro");
+        let d = home_dir().ok_or("the home folder of this user is not known")?.join(".local").join("share").join("stx-workbench");
         let seen = d.join("term.sh").to_string_lossy().to_string();
         (d, seen)
     } else {
         let home = p.claude_home.parent().ok_or("this project's claudeHome is not a folder")?;
         let linux = linux_of(&home.to_string_lossy()).ok_or("this project's claudeHome is not a folder inside WSL (\\\\wsl.localhost\\<distro>\\home\\<you>\\.claude)")?;
-        (home.join(".local").join("share").join("maestro"), format!("{linux}/.local/share/maestro/term.sh"))
+        (home.join(".local").join("share").join("stx-workbench"), format!("{linux}/.local/share/stx-workbench/term.sh"))
     };
     for (name, text) in [("term.sh", TERM_SH), ("tmux.conf", TMUX_CONF), ("playwright.json", PLAYWRIGHT_JSON)] {
         let want = text.replace("\r\n", "\n");
@@ -1543,9 +1544,9 @@ fn wsl_side(p: Project) -> Option<Project> {
     let n = config()["projects"].as_array().map(|a| a.len()).unwrap_or(0);
     (0..n).filter_map(|i| project_at(i).ok()).find(|q| q.host() == Host::Wsl)
 }
-/// A session this app started: maestro-…, or reins-… from a build before the rename.
+/// A session this app started: stx-workbench-…, or reins-… from a build before the rename.
 fn ours(n: &str) -> bool {
-    (n.starts_with("maestro-") || n.starts_with("reins-")) && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+    (n.starts_with("stx-workbench-") || n.starts_with("reins-")) && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 /// Claude Code on this system itself: claude.exe or claude (started directly) or claude.cmd (started through cmd.exe), from PATH
 /// or ~/.local/bin.
@@ -1620,7 +1621,7 @@ fn session_command(p: Project, kind: String, mode: String, name: Option<String>,
     } else if kind == "claude" || kind == "ubuntu" {
         // a session that is still running is reached through any project of that distro; a new one belongs to this project's folder
         let p = if mode == "attach" { wsl_side(p) } else if p.host() == Host::Direct { None } else { Some(p) }.ok_or("this project runs on Windows itself, so there is no WSL shell for it: open PowerShell here")?;
-        if mode != "attach" && p.host() == Host::Wsl && p.wsl_root.is_empty() { return Err("this project has no wslRoot in maestro.config.json, so a session cannot be opened in WSL".into()); }
+        if mode != "attach" && p.host() == Host::Wsl && p.wsl_root.is_empty() { return Err("this project has no wslRoot in stx-workbench.config.json, so a session cannot be opened in WSL".into()); }
         let launcher = launcher(&p)?;
         let (program, first, dir) = p.bash(mode != "attach");
         cmd = CommandBuilder::new(program);
@@ -1641,7 +1642,7 @@ fn session_command(p: Project, kind: String, mode: String, name: Option<String>,
         } else {
             let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
             let proj: String = p.name.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
-            made = format!("maestro-{proj}-{kind}-{stamp}");
+            made = format!("stx-workbench-{proj}-{kind}-{stamp}");
             let shown: String = one_line(&label.unwrap_or_default()).chars().take(80).collect();
             cmd.args(["--new", &made, &kind, if shown.is_empty() { "session" } else { &shown }]);
             cmd.args(&claude_args);
@@ -1764,7 +1765,7 @@ async fn pop_out(name: String, kind: String, label: String, app: tauri::AppHandl
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
     let boot = format!("window.__POP = {};", json!({ "name": name, "kind": kind, "label": label }));
     tauri::WebviewWindowBuilder::new(&app, format!("pop-{stamp}"), tauri::WebviewUrl::App("index.html".into()))
-        .title(format!("{label} · Maestro"))
+        .title(format!("{label} · STX Workbench"))
         .inner_size(1040.0, 680.0)
         .min_inner_size(420.0, 260.0)
         .position(120.0 + 36.0 * n as f64, 90.0 + 36.0 * n as f64)
@@ -1831,7 +1832,7 @@ fn dark_on(app: &tauri::AppHandle) -> Result<(), String> {
     for (i, m) in screens.iter().enumerate() {
         let (at, size, scale) = (m.position(), m.size(), m.scale_factor().max(0.1));
         let w = tauri::WebviewWindowBuilder::new(app, format!("black-{i}"), tauri::WebviewUrl::App("black.html".into()))
-            .title("Maestro")
+            .title("STX Workbench")
             .decorations(false)
             .resizable(false)
             .skip_taskbar(true)
@@ -1871,7 +1872,7 @@ fn blackout_end(app: tauri::AppHandle) { dark_off(&app, false) }
 /// The mouse was moved while the screens are dark and has come to rest: the displays, lit by it, go off again.
 #[tauri::command]
 fn blackout_dim() { if DARK.load(std::sync::atomic::Ordering::SeqCst) { panels(true); } }
-/// The key that makes the screens dark, and brings them back: "darkHotkey" in maestro.config.json.
+/// The key that makes the screens dark, and brings them back: "darkHotkey" in stx-workbench.config.json.
 static DARK_KEY: std::sync::OnceLock<Shortcut> = std::sync::OnceLock::new();
 const DARK_KEY_DEFAULT: &str = "Ctrl+Alt+D";
 fn dark_key_name() -> String { config()["darkHotkey"].as_str().map(|k| k.to_string()).unwrap_or_else(|| DARK_KEY_DEFAULT.to_string()) }
@@ -1887,7 +1888,7 @@ async fn pop_view(tab: String, title: String, app: tauri::AppHandle, window: tau
     cur.0.lock().map_err(|e| e.to_string())?.insert(label.clone(), proj);
     let boot = format!("window.__VIEW = {};", json!({ "tab": tab }));
     tauri::WebviewWindowBuilder::new(&app, label, tauri::WebviewUrl::App("index.html".into()))
-        .title(format!("{} · Maestro", one_line(&title)))
+        .title(format!("{} · STX Workbench", one_line(&title)))
         .inner_size(1180.0, 800.0)
         .min_inner_size(720.0, 420.0)
         .position(140.0 + 36.0 * n as f64, 100.0 + 36.0 * n as f64)
@@ -1978,14 +1979,14 @@ fn clip_get() -> Result<String, String> {
     }
     Ok(String::new())
 }
-/// An error the page caught goes into maestro.log beside the config, so a blank or stuck screen leaves a trace.
+/// An error the page caught goes into stx-workbench.log beside the config, so a blank or stuck screen leaves a trace.
 #[tauri::command]
 fn note(text: String) {
     let beside = || if cfg!(windows) { std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) } else { app_data() };
     if let Some(dir) = config_path().and_then(|f| f.parent().map(|d| d.to_path_buf())).or_else(beside) {
         let _ = fs::create_dir_all(&dir);
         use std::io::Write;
-        if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(dir.join("maestro.log")) {
+        if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(dir.join("stx-workbench.log")) {
             let line: String = text.replace(['\r', '\n'], " ").chars().take(600).collect();
             let _ = writeln!(f, "{} {}", today(), line);
         }
@@ -2039,7 +2040,7 @@ const REMOTE_FILES: [(&str, &str, &str); 4] = [
 ];
 const REMOTE_ICON: &[u8] = include_bytes!("../icons/icon.png");
 const REMOTE_SW: &str = include_str!("../../ui/remote-sw.js");
-const REMOTE_MANIFEST: &str = r##"{"name":"Maestro","short_name":"Maestro","start_url":"/","display":"standalone","background_color":"#0b0e13","theme_color":"#0b0e13","icons":[{"src":"/icon.png","sizes":"512x512","type":"image/png"}]}"##;
+const REMOTE_MANIFEST: &str = r##"{"name":"STX Workbench","short_name":"Workbench","start_url":"/","display":"standalone","background_color":"#0b0e13","theme_color":"#0b0e13","icons":[{"src":"/icon.png","sizes":"512x512","type":"image/png"}]}"##;
 const REMOTE_PORT: u16 = 4747;
 struct RemoteRun {
     stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
@@ -2085,7 +2086,7 @@ fn tailscale_ip() -> Option<std::net::Ipv4Addr> {
     ip
 }
 /// The secure address: Tailscale can answer https://<this machine's name> with a certificate of its own and hand the
-/// connection to Maestro on this machine (`tailscale serve`). A page needs it to be allowed notifications. Gives the name,
+/// connection to STX Workbench on this machine (`tailscale serve`). A page needs it to be allowed notifications. Gives the name,
 /// and whether that is set up for this port. Asked at most every 15 seconds.
 fn remote_secure_state(port: u16, fresh: bool) -> (String, bool) {
     static SEEN: Mutex<Option<(std::time::Instant, u16, String, bool)>> = Mutex::new(None);
@@ -2129,7 +2130,7 @@ const PAIR_SECS: u64 = 600;
 /// A device that has not connected for this long has to pair again.
 const DEVICE_IDLE_SECS: u64 = 30 * 86400;
 static REMOTE_PAIR: Mutex<Option<(String, std::time::Instant)>> = Mutex::new(None);
-/// One writer of the remote part of maestro.config.json at a time.
+/// One writer of the remote part of stx-workbench.config.json at a time.
 static REMOTE_CONFIG: Mutex<()> = Mutex::new(());
 fn pair_ok(have: &Option<(String, std::time::Instant)>, said: &str) -> bool {
     matches!(have, Some((code, at)) if at.elapsed().as_secs() < PAIR_SECS && same_token(code, said))
@@ -2327,7 +2328,7 @@ struct RemoteLive {
 }
 static REMOTE_LIVE: Mutex<Vec<RemoteLive>> = Mutex::new(Vec::new());
 static REMOTE_APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
-/// Every pairing, connection, refusal and removal goes into maestro.log, and to the window if there is one.
+/// Every pairing, connection, refusal and removal goes into stx-workbench.log, and to the window if there is one.
 fn remote_tell(what: &str, name: &str, from: Option<std::net::IpAddr>) {
     let t = now_secs() % 86400;
     note(format!("{:02}:{:02} UTC remote access: {what} — {name}{}", t / 3600, t % 3600 / 60, from.map(|ip| format!(" ({ip})")).unwrap_or_default()));
@@ -2457,7 +2458,7 @@ fn remote_conn(mut s: std::net::TcpStream, peer: std::net::IpAddr, stop: &std::s
     }
     if path != "/ws" {
         return match path.as_str() {
-            // for work on the page itself: "remote.page" in maestro.config.json names a file to serve in place of the built-in one
+            // for work on the page itself: "remote.page" in stx-workbench.config.json names a file to serve in place of the built-in one
             "/" | "/index.html" => match config()["remote"]["page"].as_str().and_then(|f| fs::read(f).ok()) {
                 Some(page) => plain(&mut s, "200 OK", "text/html; charset=utf-8", &page),
                 None => plain(&mut s, "200 OK", "text/html; charset=utf-8", REMOTE_PAGE.as_bytes()),
@@ -2499,7 +2500,7 @@ fn remote_conn(mut s: std::net::TcpStream, peer: std::net::IpAddr, stop: &std::s
         return;
     };
     let vapid = { use base64::Engine; vapid_key().ok().map(|k| b64u().encode(public_bytes(&k))) };
-    if !send(&mut ws, json!({ "op": "hello", "host": host_name(), "version": env!("MAESTRO_VERSION"), "device": name, "token": fresh, "vapid": vapid }).to_string()) { return; }
+    if !send(&mut ws, json!({ "op": "hello", "host": host_name(), "version": env!("STX_WORKBENCH_VERSION"), "device": name, "token": fresh, "vapid": vapid }).to_string()) { return; }
     static CONNS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let conn = CONNS.fetch_add(1, Ordering::Relaxed);
     let cut = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -2568,12 +2569,12 @@ fn remote_list() -> Value {
             sessions.push(json!({ "name": f[0], "created": f[1].parse::<i64>().unwrap_or(0), "kind": if f[2].is_empty() { "ubuntu" } else { f[2] }, "label": f[3], "project": f[4].rsplit('/').next().unwrap_or(""), "screen": screen_of(f[0]), "proj": folders.iter().find(|(_, d)| d == f[4].trim_end_matches('/')).map(|(i, _)| *i), "browser": browsers.lines().any(|b| b.split('\t').next() == Some(f[0])) }));
         }
     }
-    // (the screens can be made dark from a page only where there is a window to do it: not under `maestro --remote`)
+    // (the screens can be made dark from a page only where there is a window to do it: not under `stx-workbench --remote`)
     json!({ "op": "list", "projects": projects, "sessions": sessions, "dark": DARK.load(std::sync::atomic::Ordering::SeqCst), "canDark": REMOTE_APP.get().is_some(), "canScreens": cfg!(windows) })
 }
 // ---- Notifications to a paired device (Web Push): a page that was allowed them is told when a session starts waiting or
 // finishes, while the page is closed. The message is encrypted for that one browser; the service that carries it (Apple's,
-// Google's, Mozilla's) sees only that Maestro sent something. This is the one thing remote access sends out by itself.
+// Google's, Mozilla's) sees only that STX Workbench sent something. This is the one thing remote access sends out by itself.
 fn b64u() -> base64::engine::GeneralPurpose { base64::engine::general_purpose::URL_SAFE_NO_PAD }
 fn unhex(t: &str) -> Option<Vec<u8>> {
     if t.len() % 2 != 0 { return None; }
@@ -2589,7 +2590,7 @@ fn public_bytes(k: &p256::SecretKey) -> Vec<u8> {
     use p256::elliptic_curve::sec1::ToEncodedPoint;
     k.public_key().to_encoded_point(false).as_bytes().to_vec()
 }
-/// The key this computer signs its notifications with, made once and kept in maestro.config.json.
+/// The key this computer signs its notifications with, made once and kept in stx-workbench.config.json.
 fn vapid_key() -> Result<p256::SecretKey, String> {
     let _one = REMOTE_CONFIG.lock().map_err(|e| e.to_string())?;
     let mut c = config();
@@ -3591,7 +3592,7 @@ fn remote_op(text: &str, device: &str, tx: &std::sync::mpsc::Sender<String>, fra
             let fits = |k: &str| sub["keys"][k].as_str().map(|v| (16..=128).contains(&v.len())).unwrap_or(false);
             if sub["endpoint"].as_str().and_then(push_host).is_some() && sub["endpoint"].as_str().map(|e| e.len() < 1024).unwrap_or(false) && fits("p256dh") && fits("auth") {
                 push_keep(device, Some(json!({ "endpoint": sub["endpoint"], "keys": { "p256dh": sub["keys"]["p256dh"], "auth": sub["keys"]["auth"] } })));
-            } else { say(json!({ "op": "err", "text": "this browser's notification service is not one Maestro sends to" })); }
+            } else { say(json!({ "op": "err", "text": "this browser's notification service is not one STX Workbench sends to" })); }
         }
         // watch the browser of a session (one at a time for a page), another of its pages, or no longer
         "browser" => {
@@ -3649,7 +3650,7 @@ fn remote_op(text: &str, device: &str, tx: &std::sync::mpsc::Sender<String>, fra
                 match REMOTE_APP.get() {
                     Some(app) if on => { if let Err(e) = dark_on(app) { let _ = tx.send(json!({ "op": "err", "text": e }).to_string()); } }
                     Some(app) => dark_off(app, true),
-                    None => { let _ = tx.send(json!({ "op": "err", "text": "the screens can be made dark only where Maestro runs with its window" }).to_string()); }
+                    None => { let _ = tx.send(json!({ "op": "err", "text": "the screens can be made dark only where STX Workbench runs with its window" }).to_string()); }
                 }
                 let _ = tx.send(remote_list().to_string());
             });
@@ -3730,9 +3731,9 @@ fn remote_op(text: &str, device: &str, tx: &std::sync::mpsc::Sender<String>, fra
     }
 }
 /// Windows Firewall decides per kind of network, and Tailscale's adapter is a private one: the rule Windows offers to make
-/// when a program first listens often covers only the network you are on. So Maestro has a rule of its own, by name: this
+/// when a program first listens often covers only the network you are on. So STX Workbench has a rule of its own, by name: this
 /// program, this port, from Tailscale's addresses only.
-const FIREWALL_RULE: &str = "Maestro remote access";
+const FIREWALL_RULE: &str = "STX Workbench remote access";
 /// Whether that rule is in place: "ok", "missing", or "blocked" when a rule that blocks this program stands in the way
 /// (Windows makes one when its question is answered with Cancel). `None` where there is no Windows Firewall.
 fn remote_firewall(port: u16) -> Option<String> {
@@ -3752,7 +3753,7 @@ fn remote_firewall(port: u16) -> Option<String> {
 /// this name and takes away rules that block this program from being reached.
 fn firewall_script(exe: &str, port: u16) -> String {
     let exe = exe.replace('\'', "''");
-    format!("$me = '{exe}'; Get-NetFirewallRule -DisplayName '{FIREWALL_RULE}' -ErrorAction SilentlyContinue | Remove-NetFirewallRule; Get-NetFirewallApplicationFilter -Program $me -ErrorAction SilentlyContinue | Get-NetFirewallRule | Where-Object {{ $_.Action -eq 'Block' -and $_.Direction -eq 'Inbound' }} | Remove-NetFirewallRule; New-NetFirewallRule -DisplayName '{FIREWALL_RULE}' -Description 'Lets devices of your Tailscale network reach Maestro. Made by Maestro; remove it freely.' -Direction Inbound -Action Allow -Program $me -Protocol TCP -LocalPort {port} -RemoteAddress 100.64.0.0/10 -Profile Any | Out-Null")
+    format!("$me = '{exe}'; Get-NetFirewallRule -DisplayName '{FIREWALL_RULE}' -ErrorAction SilentlyContinue | Remove-NetFirewallRule; Get-NetFirewallApplicationFilter -Program $me -ErrorAction SilentlyContinue | Get-NetFirewallRule | Where-Object {{ $_.Action -eq 'Block' -and $_.Direction -eq 'Inbound' }} | Remove-NetFirewallRule; New-NetFirewallRule -DisplayName '{FIREWALL_RULE}' -Description 'Lets devices of your Tailscale network reach STX Workbench. Made by STX Workbench; remove it freely.' -Direction Inbound -Action Allow -Program $me -Protocol TCP -LocalPort {port} -RemoteAddress 100.64.0.0/10 -Profile Any | Out-Null")
 }
 /// Put the firewall rule in place. Windows asks for permission; saying no changes nothing.
 #[tauri::command(async)]
@@ -3801,7 +3802,7 @@ fn remote_state() -> Value {
     let firewall = port.and_then(remote_firewall);
     json!({ "on": c["remote"]["on"].as_bool().unwrap_or(false), "running": port.is_some(), "port": port.unwrap_or(REMOTE_PORT), "tailscale": ip.is_some(), "firewall": firewall, "devices": devices, "pair": pair, "secure": { "on": secure_on, "name": secure_name, "only": c["remote"]["secureOnly"].as_bool().unwrap_or(false) } })
 }
-/// Turn the secure address on or off: ask Tailscale to answer https://<this machine's name> and hand it to Maestro. The first
+/// Turn the secure address on or off: ask Tailscale to answer https://<this machine's name> and hand it to STX Workbench. The first
 /// time, Tailscale wants this allowed for your network and prints where to do that: that text is given back as `note`.
 #[tauri::command(async)]
 fn remote_secure(on: bool) -> Result<Value, String> {
@@ -3825,7 +3826,7 @@ fn remote_secure(on: bool) -> Result<Value, String> {
     if on && !now_on { state["secure"]["note"] = json!(if done && said.trim().is_empty() { "Tailscale did not set the secure address up.".to_string() } else { said.split_whitespace().collect::<Vec<_>>().join(" ") }); }
     Ok(state)
 }
-/// Turn remote access on or off (kept in maestro.config.json).
+/// Turn remote access on or off (kept in stx-workbench.config.json).
 #[tauri::command(async)]
 fn remote_set(on: bool) -> Result<Value, String> {
     {
@@ -3902,13 +3903,13 @@ fn remote_forget(id: Option<String>) -> Result<Value, String> {
     for (_, name) in &gone { remote_tell("removed", name, None); }
     Ok(remote_state())
 }
-/// `maestro --remote`: no window, only the remote page, until the program is stopped. For a machine you leave running.
+/// `stx-workbench --remote`: no window, only the remote page, until the program is stopped. For a machine you leave running.
 /// It prints a link that pairs one device within ten minutes; start it again for another.
 fn remote_only() {
     match remote_start().and_then(|port| remote_pair_code().map(|code| (port, code))) {
         Ok((port, code)) => {
             let ip = tailscale_ip();
-            println!("Maestro remote, pairing link (one device, ten minutes): http://{}:{port}/#{code}", ip.map(|i| i.to_string()).unwrap_or_else(|| "127.0.0.1".into()));
+            println!("STX Workbench remote, pairing link (one device, ten minutes): http://{}:{port}/#{code}", ip.map(|i| i.to_string()).unwrap_or_else(|| "127.0.0.1".into()));
             if let Some((short, _)) = REMOTE_SHORT.lock().ok().and_then(|s| s.clone()) { println!("or the code to type on the page: {short}"); }
             if ip.is_none() { println!("Tailscale is not running here: only this machine itself is answered."); }
             match remote_firewall(port).as_deref() {
@@ -3942,31 +3943,31 @@ fn main() {
         .manage(Cur(Mutex::new(std::collections::HashMap::new())))
         .manage(Terms::default())
         .setup(|app| {
-            // the key that shows and hides the window: "hotkey" in maestro.config.json (Ctrl+Shift+Space when it is absent or unreadable).
-            // Another program may hold the key already: the app then still starts, and says so in maestro.log.
+            // the key that shows and hides the window: "hotkey" in stx-workbench.config.json (Ctrl+Shift+Space when it is absent or unreadable).
+            // Another program may hold the key already: the app then still starts, and says so in stx-workbench.log.
             let named = config()["hotkey"].as_str().unwrap_or("").to_string();
             let (key, shown) = match named.parse::<Shortcut>() {
                 Ok(k) => (k, named),
                 Err(_) => (Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space), "Ctrl+Shift+Space".to_string()),
             };
             if let Err(e) = app.global_shortcut().register(key) {
-                note(format!("the key {shown} could not be registered ({e}): use the tray icon, or name another key as \"hotkey\" in maestro.config.json"));
+                note(format!("the key {shown} could not be registered ({e}): use the tray icon, or name another key as \"hotkey\" in stx-workbench.config.json"));
             }
 
             // and the key for dark screens ("darkHotkey"; an empty name means none)
             let dark = dark_key_name();
             if !dark.trim().is_empty() {
                 match dark.parse::<Shortcut>() {
-                    Ok(k) if k != key => { if let Err(e) = app.global_shortcut().register(k) { note(format!("the key {dark} could not be registered ({e}): name another as \"darkHotkey\" in maestro.config.json")); } else { let _ = DARK_KEY.set(k); } }
+                    Ok(k) if k != key => { if let Err(e) = app.global_shortcut().register(k) { note(format!("the key {dark} could not be registered ({e}): name another as \"darkHotkey\" in stx-workbench.config.json")); } else { let _ = DARK_KEY.set(k); } }
                     Ok(_) => note(format!("\"darkHotkey\" is the same key as \"hotkey\" ({dark}): it is left to showing the window")),
                     Err(_) => note(format!("\"darkHotkey\" ({dark}) is not a key this can read")),
                 }
             }
 
-            let show = MenuItem::with_id(app, "show", format!("Show Maestro    {shown}"), true, None::<&str>)?;
+            let show = MenuItem::with_id(app, "show", format!("Show STX Workbench    {shown}"), true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
-            let mut tray = TrayIconBuilder::new().tooltip("Maestro").menu(&menu).show_menu_on_left_click(false);
+            let mut tray = TrayIconBuilder::new().tooltip("STX Workbench").menu(&menu).show_menu_on_left_click(false);
             if let Some(icon) = app.default_window_icon() {
                 tray = tray.icon(icon.clone());
             }
@@ -3986,7 +3987,7 @@ fn main() {
 
             // what an update left behind: the program it replaced
             if let Some(here) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) {
-                for name in ["maestro.exe.old", "Maestro.exe.old", "maestro.old", "WebView2Loader.dll.old"] { let _ = fs::remove_file(here.join(name)); }
+                for name in ["stx-workbench.exe.old", "STX Workbench.exe.old", "stx-workbench.old", "WebView2Loader.dll.old"] { let _ = fs::remove_file(here.join(name)); }
             }
             let _ = REMOTE_APP.set(app.handle().clone());
             if config()["remote"]["on"].as_bool().unwrap_or(false) {
@@ -4002,7 +4003,7 @@ fn main() {
             blackout, blackout_end, blackout_dim, load, read_log, read_audit, read_memory, save_memory, new_memory, read_skill, save_skill, new_skill, save_law, move_law, retire_law, ledger, mark_live, close_rows, audit, end_session, git_repos, git_status, git_log, git_commit, git_diff, git_tree, git_file, projects, set_project, inspect_project, add_project, machine, starter_plan, starter_apply, term_check, update_check, update_state, update_auto_set, update_page, update_install, remove_project, set_favorite, pick_folder, autostart_get, autostart_set, term_open, term_list, term_write, term_resize, term_close, term_label, pop_out, pop_view, set_on_top, attention, toggle_max, drag, note, clip_set, clip_get, minimize, hide, quit, remote_state, remote_set, remote_pair, remote_forget, remote_permit, remote_secure_only, remote_allow, remote_secure,
         ])
         .run(tauri::generate_context!())
-        .expect("Maestro could not start");
+        .expect("STX Workbench could not start");
 }
 
 #[cfg(test)]
@@ -4069,10 +4070,10 @@ mod tests {
         assert_eq!(dashed("D:\\projects\\my.site"), "D--projects-my-site");
         assert_eq!(linux_of("\\\\wsl.localhost\\Ubuntu\\home\\me").as_deref(), Some("/home/me"));
         assert_eq!(linux_of("C:\\Users\\me"), None);
-        assert!(ours("maestro-my-site-claude-1") && ours("reins-x-ubuntu-2") && !ours("other-1") && !ours("maestro-a b"));
+        assert!(ours("stx-workbench-my-site-claude-1") && ours("reins-x-ubuntu-2") && !ours("other-1") && !ours("stx-workbench-a b"));
     }
     fn scratch(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("maestro-test-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("stx-workbench-test-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d
@@ -4103,7 +4104,7 @@ mod tests {
         fs::write(d.join("CLAUDE.md"), "mine\n").unwrap();
         let r = write_starter(&d, "my-site", "claude").unwrap();
         assert_eq!(r["kept"], json!(["CLAUDE.md"]));
-        assert_eq!(r["written"].as_array().unwrap().len(), 5);
+        assert_eq!(r["written"].as_array().unwrap().len(), 6);
         assert_eq!(rd(&d.join("CLAUDE.md")), "mine\n");
         let rules = rd(&d.join(".claude").join("rules").join("harness.md"));
         assert!(!rules.contains("{{") && rules.contains(".claude/log/") && rules.contains("CLAUDE.md"));
@@ -4114,10 +4115,12 @@ mod tests {
         assert_eq!(write_starter(&d, "my-site", "claude").unwrap()["written"], json!([])); // a second run writes nothing
         let a = scratch("starter-agents");
         let r = write_starter(&a, "my-site", "agents").unwrap();
-        assert_eq!(r["written"].as_array().unwrap().len(), 7);
+        assert_eq!(r["written"].as_array().unwrap().len(), 8);
         assert!(rd(&a.join("AGENTS.md")).starts_with("# my-site\n") && rd(&a.join("AGENTS.md")).contains(".agents/log/"));
         assert_eq!(rd(&a.join("CLAUDE.md")), "@AGENTS.md\n");
         assert!(a.join(".agents").join("skills").join("log").join("SKILL.md").exists() && !a.join(".claude").exists());
+        let sop = rd(&a.join(".agents").join("skills").join("sop").join("SKILL.md"));
+        assert!(sop.starts_with("---\nname: sop\n") && sop.contains(".agents/skills/") && !sop.contains("{{"));
         assert_eq!(rel(&dot_of(&a)), ".agents");
         assert!(starter_files(&a, "x", "other").is_err());
         let _ = (fs::remove_dir_all(&d), fs::remove_dir_all(&a));
@@ -4158,7 +4161,7 @@ mod tests {
             let home = wsl_home(distro).expect("the distro's home");
             let p = Project { name: "x".into(), root: d.clone(), claude_home: PathBuf::from(format!("\\\\wsl.localhost\\{distro}{}\\.claude", home.replace('/', "\\"))), memory: d.join("memory"), wsl_root: "/tmp".into(), distro: distro.clone(), kit: String::new(), audits: vec![], native: false, dot: d.join(".claude"), instructions: d.join("CLAUDE.md") };
             let l = launcher(&p).expect("the launcher is written");
-            assert!(l.ends_with("/.local/share/maestro/term.sh"));
+            assert!(l.ends_with("/.local/share/stx-workbench/term.sh"));
             let mut c = std::process::Command::new("wsl.exe");
             c.args(["-d", distro, "--exec", "bash", &l, "--check"]);
             let out = c.output().unwrap();
@@ -4225,7 +4228,7 @@ mod tests {
         let p = Project { name: "x".into(), root: PathBuf::from(&root), claude_home: home_dir().unwrap().join(".claude"), memory: d.join("memory"), wsl_root: String::new(), distro: String::new(), kit: String::new(), audits: vec![], native: false, dot: d.join(".agents"), instructions: d.join("AGENTS.md") };
         assert_eq!(p.host(), Host::Local);
         let l = launcher(&p).unwrap();
-        assert!(l.ends_with("/.local/share/maestro/term.sh") && Path::new(&l).exists());
+        assert!(l.ends_with("/.local/share/stx-workbench/term.sh") && Path::new(&l).exists());
         let out = p.bash_command(false, &[&l, "--check"]).output().unwrap();
         assert!(out.status.success(), "term.sh --check failed: {}", String::from_utf8_lossy(&out.stderr));
         assert!(p.bash_command(false, &[&l, "--list"]).output().unwrap().status.success());
@@ -4291,8 +4294,8 @@ mod tests {
         assert_eq!(tailnet_ip_in("Tailscale is stopped.\n"), None);
         assert_eq!(tailnet_ip_in("192.168.0.6\n"), None);
         assert_eq!(tailnet_ip_in(""), None);
-        let script = firewall_script("D:\\Apps\\O'Brien\\Maestro.exe", 4747);
-        assert!(script.contains("$me = 'D:\\Apps\\O''Brien\\Maestro.exe';") && script.contains("-LocalPort 4747 -RemoteAddress 100.64.0.0/10"));
+        let script = firewall_script("D:\\Apps\\O'Brien\\STX Workbench.exe", 4747);
+        assert!(script.contains("$me = 'D:\\Apps\\O''Brien\\STX Workbench.exe';") && script.contains("-LocalPort 4747 -RemoteAddress 100.64.0.0/10"));
         let code = remote_qr("http://100.64.0.1:4747/#0123456789abcdef0123456789abcdef");
         assert!(code.contains("<svg") && code.contains("</svg>") && !code.contains("<script"));
     }
@@ -4392,7 +4395,7 @@ mod tests {
         let (m, p, h) = remote_head(b"GET /xterm.js?v=1 HTTP/1.1\r\nHost: 100.64.0.1:4747\r\nSec-WebSocket-Key:  abc \r\n\r\n").unwrap();
         assert_eq!((m.as_str(), p.as_str()), ("GET", "/xterm.js"));
         assert!(h.contains(&("host".into(), "100.64.0.1:4747".into())) && h.contains(&("sec-websocket-key".into(), "abc".into())));
-        for bad in [&b"GET /../maestro.config.json HTTP/1.1\r\n\r\n"[..], b"GET http://elsewhere/ HTTP/1.1\r\n\r\n", b"GET / HTTP/2\r\n\r\n", b"GET /\r\n\r\n", b"GET / HTTP/1.1 extra\r\n\r\n", b"\xff\xfe\r\n\r\n", b"\r\n\r\n", b""] {
+        for bad in [&b"GET /../stx-workbench.config.json HTTP/1.1\r\n\r\n"[..], b"GET http://elsewhere/ HTTP/1.1\r\n\r\n", b"GET / HTTP/2\r\n\r\n", b"GET /\r\n\r\n", b"GET / HTTP/1.1 extra\r\n\r\n", b"\xff\xfe\r\n\r\n", b"\r\n\r\n", b""] {
             assert!(remote_head(bad).is_none(), "{:?}", String::from_utf8_lossy(bad));
         }
     }
@@ -4628,7 +4631,7 @@ mod tests {
         screen::unaware(was);
     }
     /// The displays of the machine the tests run on, where there are any to look at: each is copied, made smaller and
-    /// encoded. (`MAESTRO_SHOT` names a folder to leave the pictures in, to look at them.)
+    /// encoded. (`STX_WORKBENCH_SHOT` names a folder to leave the pictures in, to look at them.)
     #[cfg(windows)]
     #[test]
     fn a_display_becomes_a_picture() {
@@ -4642,7 +4645,7 @@ mod tests {
             let jpeg = screen_jpeg(px, w, h, true).expect("the picture is encoded");
             assert!(jpeg.starts_with(&[0xFF, 0xD8]) && jpeg.ends_with(&[0xFF, 0xD9]));
             assert!(screen_jpeg(&px[4..], w, h, true).is_none());
-            if let Ok(dir) = std::env::var("MAESTRO_SHOT") {
+            if let Ok(dir) = std::env::var("STX_WORKBENCH_SHOT") {
                 let small = grab.picture(d, 480, false).and_then(|(px, w, h)| screen_jpeg(px, w, h, false)).expect("the small one too");
                 fs::write(Path::new(&dir).join(format!("display-{i}.jpg")), &jpeg).unwrap();
                 fs::write(Path::new(&dir).join(format!("display-{i}-small.jpg")), &small).unwrap();

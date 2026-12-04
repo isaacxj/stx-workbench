@@ -16,11 +16,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows, os: windows-latest, artifact: maestro-windows-x64 }
-          - { name: Linux, os: ubuntu-22.04, artifact: maestro-linux-x64 }
-          - { name: macOS (Apple silicon), os: macos-latest, artifact: maestro-macos-arm64 }
+          - { name: Windows, os: windows-latest, artifact: stx-workbench-windows-x64 }
+          - { name: Linux, os: ubuntu-22.04, artifact: stx-workbench-linux-x64 }
+          - { name: macOS (Apple silicon), os: macos-latest, artifact: stx-workbench-macos-arm64 }
           # built on the same runner for the other processor; it cannot be run there, so its tests are the Apple silicon job's
-          - { name: macOS (Intel), os: macos-latest, artifact: maestro-macos-x64, target: x86_64-apple-darwin }
+          - { name: macOS (Intel), os: macos-latest, artifact: stx-workbench-macos-x64, target: x86_64-apple-darwin }
     defaults:
       run:
         shell: bash
@@ -66,8 +66,8 @@ jobs:
         with:
           name: ${{ matrix.artifact }}
           path: |
-            src-tauri/target/release/maestro.exe
-            src-tauri/target/release/maestro
+            src-tauri/target/release/stx-workbench.exe
+            src-tauri/target/release/stx-workbench
             src-tauri/target/release/WebView2Loader.dll
-            src-tauri/target/${{ matrix.target || 'none' }}/release/maestro
+            src-tauri/target/${{ matrix.target || 'none' }}/release/stx-workbench
           if-no-files-found: error

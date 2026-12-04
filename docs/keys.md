@@ -2,7 +2,7 @@
 
 | Key | Does |
 | --- | --- |
-| `Ctrl+Shift+Space` | Show or hide Maestro, from anywhere |
+| `Ctrl+Shift+Space` | Show or hide STX Workbench, from anywhere |
 | type | Search memories, skills, rules, audits and the log at once |
 | `>` | Actions: new session, new memory, switch project, set up a harness, check for updates, quit |
 | `Tab` / `Shift+Tab` | Next / previous tab |
@@ -28,4 +28,4 @@
 
 Every other key goes to the session.
 
-The global key is the `hotkey` field in [`maestro.config.json`](configuration.md).
+The global key is the `hotkey` field in [`stx-workbench.config.json`](configuration.md).
